@@ -45,7 +45,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   activeProjectName,
 }) => {
   const mainNav: NavItem[] = [
-    { id: 'launcher', label: 'Overview', icon: <Home className="w-4 h-4" /> },
+    { id: 'launcher', label: 'AI Workspace', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'docs', label: 'Documents', icon: <FileText className="w-4 h-4" /> },
     { id: 'decks', label: 'Presentations', icon: <Presentation className="w-4 h-4" /> },
     { id: 'sheets', label: 'Financial Models', icon: <Table className="w-4 h-4" /> },
