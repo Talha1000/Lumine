@@ -51,38 +51,38 @@ export const Navbar: React.FC = () => {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Monogram & Name */}
         <Link href="/" className="flex items-center gap-3">
-          <LumineLogo size={34} />
+          <LumineLogo size={32} />
         </Link>
 
         {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center gap-7">
           <Link
             href="/#solutions"
-            className="text-sm font-medium text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="text-xs font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
           >
             {t.navSolutions}
           </Link>
           <Link
             href="/#workflows"
-            className="text-sm font-medium text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="text-xs font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
           >
             {t.navWorkflows}
           </Link>
           <Link
             href="/#pricing"
-            className="text-sm font-medium text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="text-xs font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-colors"
           >
             {t.navPricing}
           </Link>
           <Link
             href="/workspace"
-            className={`text-sm font-medium transition-colors ${
+            className={`text-xs font-semibold uppercase tracking-wider transition-colors ${
               pathname?.startsWith('/workspace')
-                ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                ? 'text-blue-600 dark:text-blue-400 font-bold'
                 : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
@@ -128,7 +128,7 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* Theme Selector Dropdown */}
+          {/* Theme Selector Toggle */}
           <div className="relative" ref={themeRef}>
             <button
               onClick={() => setThemeMenuOpen(!themeMenuOpen)}
@@ -166,7 +166,7 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* User Profile or Auth CTA Buttons */}
+          {/* User Auth Controls */}
           {user ? (
             <div className="flex items-center gap-2">
               <Link href="/workspace">
@@ -191,13 +191,13 @@ export const Navbar: React.FC = () => {
               </Link>
               <Link href="/workspace">
                 <Button size="sm" variant="primary" icon={<ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />}>
-                  {t.ctaLaunchWorkspace}
+                  Open Workspace
                 </Button>
               </Link>
             </div>
           )}
 
-          {/* Mobile menu toggle */}
+          {/* Mobile hamburger toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -207,7 +207,7 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Nav Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 space-y-2">
           <Link

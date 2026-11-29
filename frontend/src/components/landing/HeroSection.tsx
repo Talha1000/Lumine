@@ -1,153 +1,294 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useI18n } from '../../context/I18nContext';
-import { ArrowRight, Sparkles, FileText, Presentation, Table, GitBranch, Shield, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Sparkles,
+  FileText,
+  Presentation,
+  Table,
+  GitBranch,
+  ShieldCheck,
+  Zap,
+  CheckCircle,
+  Download
+} from 'lucide-react';
 
 export const HeroSection: React.FC = () => {
   const { t } = useI18n();
 
+  // Active preview deliverable selector
+  const [activePreview, setActivePreview] = useState<'doc' | 'deck' | 'sheet' | 'diagram'>('doc');
+
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 border-b border-slate-200/80 dark:border-slate-800/80">
+    <section className="relative overflow-hidden pt-12 pb-20 md:pt-18 md:pb-28 border-b border-slate-200/80 dark:border-slate-800/80">
       {/* Background Architectural Grid Pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e5e7eb_1px,transparent_1px),linear-gradient(to_bottom,#e5e7eb_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30 pointer-events-none" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-35 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="text-center max-w-3xl mx-auto">
-          {/* Release Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium mb-6">
+        {/* Top Announcement Pill */}
+        <div className="flex justify-center mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium">
             <span className="flex h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
-            <span className="font-mono uppercase tracking-wider text-[11px]">Lumine Enterprise 1.0</span>
+            <span className="font-mono uppercase tracking-wider text-[11px]">Lumine 2.0</span>
             <span>—</span>
-            <span>Multilingual AI Workspace</span>
-          </div>
-
-          {/* Editorial Display Headline */}
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.15]">
-            {t.heroHeadline}
-          </h1>
-
-          {/* Subheadline */}
-          <p className="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-sans max-w-2xl mx-auto">
-            {t.heroSubheadline}
-          </p>
-
-          {/* Action Call to Action */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link href="/workspace">
-              <Button size="lg" variant="primary" icon={<ArrowRight className="w-4 h-4 rtl:rotate-180" />}>
-                {t.ctaGetStarted}
-              </Button>
-            </Link>
-            <Link href="/workspace">
-              <Button size="lg" variant="outline" icon={<Sparkles className="w-4 h-4 text-blue-500" />}>
-                {t.ctaTryDemo}
-              </Button>
-            </Link>
-          </div>
-
-          <div className="mt-8 flex items-center justify-center gap-6 text-xs text-slate-500 dark:text-slate-400 font-mono">
-            <span className="flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-emerald-500" />
-              Real .DOCX, .PPTX, .XLSX
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-amber-500" />
-              10 Global Languages & RTL
-            </span>
-            <span>•</span>
-            <span>Zero Lock-in</span>
+            <span>The Enterprise Business Operating System</span>
           </div>
         </div>
 
-        {/* Realistic Product Workspace Showcase Mockup */}
-        <div className="mt-14 relative max-w-5xl mx-auto">
-          <div className="bg-slate-900 dark:bg-slate-950 border border-slate-800 rounded-xl shadow-2xl p-4 sm:p-6 overflow-hidden">
+        {/* Hero Editorial Header */}
+        <div className="text-center max-w-4xl mx-auto mb-10">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.12]">
+            One Intelligent Workspace.
+            <br />
+            <span className="text-blue-600 dark:text-blue-400">A World of Business Solutions.</span>
+          </h1>
+
+          <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto font-sans">
+            Orchestrate board-ready proposals, editable PowerPoint pitch decks, multi-sheet financial models, and system diagrams in seconds—with complete contextual continuity.
+          </p>
+
+          {/* Primary Action Buttons */}
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <Link href="/workspace">
+              <Button size="lg" variant="primary" icon={<ArrowRight className="w-4 h-4 rtl:rotate-180" />}>
+                Launch Executive Workspace
+              </Button>
+            </Link>
+            <Link href="/workspace">
+              <Button size="lg" variant="secondary" icon={<Sparkles className="w-4 h-4 text-blue-500" />}>
+                Explore Interactive Demo
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-xs text-slate-500 dark:text-slate-400 font-mono">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              Genuine .DOCX, .PPTX, .XLSX
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1.5">
+              <Zap className="w-4 h-4 text-amber-500" />
+              10 Global Languages & RTL
+            </span>
+            <span>•</span>
+            <span>Zero Third-Party Model Lock-in</span>
+          </div>
+        </div>
+
+        {/* Live Interactive Deliverable Showcase Stage */}
+        <div className="mt-12 max-w-5xl mx-auto">
+          {/* Deliverable Selector Tabs */}
+          <div className="flex items-center justify-center gap-2 mb-4 overflow-x-auto py-1">
+            <button
+              onClick={() => setActivePreview('doc')}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activePreview === 'doc'
+                  ? 'bg-blue-600 text-white shadow-subtle'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Executive Proposal (.DOCX)</span>
+            </button>
+
+            <button
+              onClick={() => setActivePreview('deck')}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activePreview === 'deck'
+                  ? 'bg-blue-600 text-white shadow-subtle'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
+              }`}
+            >
+              <Presentation className="w-3.5 h-3.5" />
+              <span>Pitch Deck (.PPTX)</span>
+            </button>
+
+            <button
+              onClick={() => setActivePreview('sheet')}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activePreview === 'sheet'
+                  ? 'bg-blue-600 text-white shadow-subtle'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
+              }`}
+            >
+              <Table className="w-3.5 h-3.5" />
+              <span>Financial Model (.XLSX)</span>
+            </button>
+
+            <button
+              onClick={() => setActivePreview('diagram')}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activePreview === 'diagram'
+                  ? 'bg-blue-600 text-white shadow-subtle'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>System Topology (.SVG)</span>
+            </button>
+          </div>
+
+          {/* Morphing Deliverable Preview Card */}
+          <div className="bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl shadow-studio overflow-hidden transition-all duration-300">
             {/* Top Window Bar */}
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800 text-xs font-mono text-slate-400">
+            <div className="h-11 px-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between text-xs font-mono text-slate-500">
               <div className="flex items-center gap-2">
-                <div className="flex gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-red-500/80" />
-                  <span className="w-3 h-3 rounded-full bg-amber-500/80" />
-                  <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
-                </div>
-                <span className="ms-2 text-slate-300 font-semibold">Lumine Strategic Suite</span>
+                <span className="w-3 h-3 rounded-full bg-red-400/80 inline-block" />
+                <span className="w-3 h-3 rounded-full bg-amber-400/80 inline-block" />
+                <span className="w-3 h-3 rounded-full bg-emerald-400/80 inline-block" />
+                <span className="ms-2 font-semibold text-slate-700 dark:text-slate-300">
+                  Lumine Deliverable Engine // Live Vector Output
+                </span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-blue-400 font-medium">Session: Series_A_Expansion_2027</span>
-                <span className="px-2 py-0.5 bg-slate-800 rounded text-slate-300">Live Workspace</span>
+              <div className="flex items-center gap-2">
+                <Badge variant="success">Synthesizer Active</Badge>
+                <Link href="/workspace">
+                  <span className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                    Open in Studio
+                  </span>
+                </Link>
               </div>
             </div>
 
-            {/* Simulated Live Workspace Grid Preview */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs font-sans">
-              {/* Proposal Document Preview */}
-              <div className="p-4 bg-slate-800/80 border border-slate-700/80 rounded-lg text-slate-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] text-blue-400 uppercase">Document Studio</span>
-                  <Badge variant="info">.DOCX</Badge>
-                </div>
-                <h4 className="font-bold text-white text-sm mb-1.5">Executive Proposal</h4>
-                <p className="text-slate-400 text-[11px] leading-relaxed line-clamp-3">
-                  Systematic go-to-market plan outlining operational benchmarks, resource budgets, and 34% cost compression.
-                </p>
-                <div className="mt-3 pt-2 border-t border-slate-700 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>4 Sections</span>
-                  <span className="text-emerald-400">Validated</span>
-                </div>
-              </div>
+            {/* Stage Body */}
+            <div className="p-6 sm:p-8 min-h-[380px] flex flex-col justify-center">
+              {activePreview === 'doc' && (
+                <div className="space-y-4 max-w-3xl mx-auto text-start">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-blue-600 dark:text-blue-400 tracking-wider">
+                        Strategic Proposal Dossier
+                      </span>
+                      <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+                        Enterprise Global Logistics Transformation
+                      </h3>
+                    </div>
+                    <Badge variant="info">DOCX / PDF READY</Badge>
+                  </div>
 
-              {/* Pitch Deck Preview */}
-              <div className="p-4 bg-slate-800/80 border border-slate-700/80 rounded-lg text-slate-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] text-purple-400 uppercase">Presentation</span>
-                  <Badge variant="purple">.PPTX</Badge>
-                </div>
-                <h4 className="font-bold text-white text-sm mb-1.5">Investor Pitch Deck</h4>
-                <p className="text-slate-400 text-[11px] leading-relaxed line-clamp-3">
-                  6-slide high-stakes deck with unit economics, defensibility moats, and vector layout hierarchy.
-                </p>
-                <div className="mt-3 pt-2 border-t border-slate-700 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>6 Slides</span>
-                  <span className="text-emerald-400">Vector Ready</span>
-                </div>
-              </div>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    This comprehensive initiative establishes an autonomous multi-hub routing network across EMEA and APAC, reducing supply chain latency by 38% and capturing $14.2M in annual operational efficiencies.
+                  </p>
 
-              {/* Financial Model Preview */}
-              <div className="p-4 bg-slate-800/80 border border-slate-700/80 rounded-lg text-slate-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] text-emerald-400 uppercase">Financials</span>
-                  <Badge variant="success">.XLSX</Badge>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span className="text-[10px] font-mono text-slate-400 block">CAPITAL EXPENDITURE</span>
+                      <span className="text-base font-bold text-slate-900 dark:text-white">$2.4M Phased</span>
+                    </div>
+                    <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span className="text-[10px] font-mono text-slate-400 block">PROJECTED ROI</span>
+                      <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">3.8x (24 Months)</span>
+                    </div>
+                    <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span className="text-[10px] font-mono text-slate-400 block">GOVERNANCE CADENCE</span>
+                      <span className="text-base font-bold text-slate-900 dark:text-white">Bi-Weekly SteerCo</span>
+                    </div>
+                  </div>
                 </div>
-                <h4 className="font-bold text-white text-sm mb-1.5">3-Year Pro Forma</h4>
-                <p className="text-slate-400 text-[11px] leading-relaxed line-clamp-3">
-                  P&L revenue ramp to $10M ARR, 85% gross margins, and multi-departmental OpEx headcount budget.
-                </p>
-                <div className="mt-3 pt-2 border-t border-slate-700 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>2 Sheets</span>
-                  <span className="text-emerald-400">Formulaic</span>
-                </div>
-              </div>
+              )}
 
-              {/* Architecture Diagram Preview */}
-              <div className="p-4 bg-slate-800/80 border border-slate-700/80 rounded-lg text-slate-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] text-indigo-400 uppercase">Visual Diagram</span>
-                  <Badge variant="default">.SVG</Badge>
+              {activePreview === 'deck' && (
+                <div className="bg-slate-950 text-white rounded-xl p-6 sm:p-8 border border-slate-800 relative overflow-hidden text-start">
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800 text-xs font-mono text-slate-400">
+                    <span className="text-blue-400">SLIDE 01 OF 06 // SERIES A PITCH DECK</span>
+                    <Badge variant="purple">VECTOR PPTX</Badge>
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    Market Opportunity: The $42B Fragmentation White Space
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-2 font-sans">
+                    Legacy enterprise systems lose 24 hours of employee velocity every week across disconnected tool silos.
+                  </p>
+                  <div className="mt-5 p-4 bg-slate-900/90 rounded-lg border border-slate-800 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-slate-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                      <span>87% of operators report critical loss of operational execution speed</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-slate-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                      <span>Single-pane platform consolidation is the #1 enterprise software priority</span>
+                    </div>
+                  </div>
                 </div>
-                <h4 className="font-bold text-white text-sm mb-1.5">System Architecture</h4>
-                <p className="text-slate-400 text-[11px] leading-relaxed line-clamp-3">
-                  Operational flowchart and multi-tenant isolation schematic rendered as vector Mermaid AST.
-                </p>
-                <div className="mt-3 pt-2 border-t border-slate-700 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>Topology</span>
-                  <span className="text-emerald-400">Mermaid AST</span>
+              )}
+
+              {activePreview === 'sheet' && (
+                <div className="space-y-4 text-start">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+                        Pro Forma Financial Model
+                      </span>
+                      <h4 className="text-lg font-bold text-slate-900 dark:text-white">
+                        3-Year Income Statement & Revenue Forecast
+                      </h4>
+                    </div>
+                    <Badge variant="success">OPENPYXL .XLSX</Badge>
+                  </div>
+
+                  <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg font-mono text-xs">
+                    <table className="w-full text-start">
+                      <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <tr>
+                          <th className="p-2.5 text-start font-sans">Metric</th>
+                          <th className="p-2.5 text-end">Year 1</th>
+                          <th className="p-2.5 text-end">Year 2</th>
+                          <th className="p-2.5 text-end">Year 3</th>
+                          <th className="p-2.5 text-end font-sans">YoY Growth</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+                        <tr>
+                          <td className="p-2.5 font-sans font-medium">ARR Revenue</td>
+                          <td className="p-2.5 text-end">$1,450,000</td>
+                          <td className="p-2.5 text-end">$3,950,000</td>
+                          <td className="p-2.5 text-end">$8,400,000</td>
+                          <td className="p-2.5 text-end text-emerald-600">+112%</td>
+                        </tr>
+                        <tr className="bg-blue-50/50 dark:bg-blue-950/20 font-bold">
+                          <td className="p-2.5 font-sans">Gross Profit (85%)</td>
+                          <td className="p-2.5 text-end">$1,218,000</td>
+                          <td className="p-2.5 text-end">$3,357,500</td>
+                          <td className="p-2.5 text-end">$7,224,000</td>
+                          <td className="p-2.5 text-end text-blue-600">+115%</td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 font-sans font-medium">EBITDA Income</td>
+                          <td className="p-2.5 text-end">$208,000</td>
+                          <td className="p-2.5 text-end">$1,077,500</td>
+                          <td className="p-2.5 text-end">$2,974,000</td>
+                          <td className="p-2.5 text-end text-emerald-600">+176%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {activePreview === 'diagram' && (
+                <div className="bg-slate-950 text-slate-200 rounded-xl p-6 border border-slate-800 text-start font-mono text-xs">
+                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 text-slate-400">
+                    <span className="text-indigo-400">MERMAID GRAPH SPECIFICATION // ARCHITECTURE</span>
+                    <Badge variant="purple">VECTOR AST</Badge>
+                  </div>
+                  <pre className="text-blue-300 whitespace-pre">
+{`flowchart LR
+    User([User Request]) --> Router{Task Classifier}
+    Router -->|Document| DocGen[DOCX/PDF Synthesizer]
+    Router -->|Slide Deck| PptxGen[PPTX Vector Engine]
+    Router -->|Financials| XlsxGen[Openpyxl Ledger Engine]
+    DocGen --> OutputVault[(Asset Vault)]
+    PptxGen --> OutputVault
+    XlsxGen --> OutputVault`}
+                  </pre>
+                </div>
+              )}
             </div>
           </div>
         </div>

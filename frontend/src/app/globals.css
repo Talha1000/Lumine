@@ -4,12 +4,12 @@
 
 :root {
   --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Smooth color transitions between themes */
 html {
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   scroll-behavior: smooth;
 }
 
@@ -19,9 +19,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* RTL Layout fine-tuning */
+/* Tabular figures for financial and metric tables */
+.font-tabular, table, td, th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* RTL Layout Directional Control */
 [dir="rtl"] {
-  text-align: right;
+  text-align: start;
 }
 
 [dir="rtl"] .font-mono {
@@ -29,7 +34,16 @@ body {
   display: inline-block;
 }
 
-/* Custom scrollbars */
+/* Refined tactile button utilities */
+.btn-tactile {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.btn-tactile:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Custom Ergonomic Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -40,10 +54,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.4);
+  background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.6);
+  background: rgba(100, 116, 139, 0.6);
 }
