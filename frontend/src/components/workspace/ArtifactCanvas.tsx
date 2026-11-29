@@ -542,17 +542,6 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
       </div>
     );
   };
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   const renderDiagram = () => {
     const sc = currentArtifact.structured_content;
