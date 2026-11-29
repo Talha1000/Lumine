@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { useI18n } from '../../context/I18nContext';
 import { FileSpreadsheet, Sparkles, AlertTriangle, CheckCircle2, TrendingUp, BarChart2 } from 'lucide-react';
 
 interface AnalysisData {
@@ -20,8 +19,6 @@ interface AnalysisData {
 }
 
 export const SpreadsheetAnalyzer: React.FC = () => {
-  const { t, locale } = useI18n();
-
   const [csvText, setCsvText] = useState(
 `Transaction_ID,Date,Region,Product_Line,Units_Sold,Unit_Price,Total_Revenue,Customer_Tier
 TX-1001,2026-01-14,North America,Enterprise SaaS,14,3500,49000,Enterprise
@@ -43,7 +40,7 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
         body: JSON.stringify({
           csv_raw_text: csvText,
           question,
-          target_language: locale,
+          target_language: 'en',
         }),
       });
       if (res.ok) {

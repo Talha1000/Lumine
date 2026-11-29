@@ -1,23 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Card } from '../ui/Card';
-import { Badge } from '../ui/Badge';
-import { useI18n } from '../../context/I18nContext';
 import {
   Presentation,
   Download,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   LayoutTemplate,
-  MessageSquare,
   Edit3,
   Check,
   Sun,
-  Moon
+  Moon,
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 
 interface SlideContent {
@@ -38,8 +33,6 @@ interface DeckData {
 }
 
 export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId }) => {
-  const { t, locale } = useI18n();
-
   const [topic, setTopic] = useState('Series A Strategic Pitch Deck');
   const [deckType, setDeckType] = useState('pitch_deck');
   const [slideCount, setSlideCount] = useState(6);
@@ -61,7 +54,7 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
           topic,
           deck_type: deckType,
           slide_count: slideCount,
-          target_language: locale,
+          target_language: 'en',
         }),
       });
       if (res.ok) {
@@ -94,9 +87,9 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           project_id: projectId,
-          topic: result.topic,
+          title: result.topic,
           slides: result.slides,
-          deck_type: result.deck_type,
+          theme: slideTheme,
         }),
       });
       if (res.ok) {
@@ -110,189 +103,191 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
     }
   };
 
-  const activeSlide = result ? result.slides[activeSlideIndex] : null;
+  const activeSlide = result?.slides[activeSlideIndex];
 
   const updateActiveSlideTitle = (newTitle: string) => {
-    if (!result || !activeSlide) return;
+    if (!result) return;
     const updated = [...result.slides];
     updated[activeSlideIndex].title = newTitle;
     setResult({ ...result, slides: updated });
   };
 
   const updateActiveSlideSubtitle = (newSub: string) => {
-    if (!result || !activeSlide) return;
+    if (!result) return;
     const updated = [...result.slides];
     updated[activeSlideIndex].subtitle = newSub;
     setResult({ ...result, slides: updated });
   };
 
-  const updateBulletPoint = (bulletIndex: number, newText: string) => {
-    if (!result || !activeSlide) return;
+  const updateBulletPoint = (bIdx: number, val: string) => {
+    if (!result) return;
     const updated = [...result.slides];
-    updated[activeSlideIndex].bullet_points[bulletIndex] = newText;
-    setResult({ ...result, slides: updated });
-  };
-
-  const updateSpeakerNotes = (newNotes: string) => {
-    if (!result || !activeSlide) return;
-    const updated = [...result.slides];
-    updated[activeSlideIndex].speaker_notes = newNotes;
+    updated[activeSlideIndex].bullet_points[bIdx] = val;
     setResult({ ...result, slides: updated });
   };
 
   return (
-    <div className="space-y-6">
-      {/* Deck Controls Bar */}
-      <Card className="p-5">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          <Input
-            label="Presentation Topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="e.g. Next-Gen Enterprise AI Workflow Platform"
-          />
-          <div>
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-              Deck Archetype
-            </label>
-            <select
-              value={deckType}
-              onChange={(e) => setDeckType(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              <option value="pitch_deck">Investor Pitch Deck (Series Seed - B)</option>
-              <option value="board_meeting">Board of Directors Review</option>
-              <option value="sales_deck">Enterprise Solution Sales Deck</option>
-              <option value="project_overview">Cross-Functional Product Roadmap</option>
-            </select>
+    <div className="space-y-8 max-w-4xl mx-auto py-2">
+      
+      {/* Parameter Box */}
+      <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm">
+        <div className="flex items-center justify-between pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-5">
+          <div className="flex items-center gap-2">
+            <Presentation className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />
+            <span className="font-medium text-sm text-neutral-900 dark:text-neutral-100">
+              Presentation Deck Blueprint
+            </span>
           </div>
+          <span className="text-xs text-neutral-500">
+            PowerPoint (.pptx) Vector Export
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          <div className="md:col-span-2">
+            <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+              Deck Topic & Objective
+            </label>
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+              placeholder="e.g. Series A Pitch Deck for Fintech SaaS"
+            />
+          </div>
+
           <div>
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-              Slide Depth
+            <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+              Slide Count
             </label>
             <select
               value={slideCount}
               onChange={(e) => setSlideCount(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
             >
-              <option value={4}>4 Slides (Executive Teaser)</option>
-              <option value={6}>6 Slides (Standard Executive Deck)</option>
-              <option value={10}>10 Slides (Comprehensive Deep Dive)</option>
+              <option value={4}>4 Slides (Executive Brief)</option>
+              <option value={6}>6 Slides (Standard Pitch)</option>
+              <option value={8}>8 Slides (Detailed Review)</option>
+              <option value={10}>10 Slides (Comprehensive Deck)</option>
             </select>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
-            <span>Generates fully editable vector shapes and text in genuine PowerPoint (.pptx) format</span>
-          </div>
-          <Button
+        <div className="flex items-center justify-between pt-4 border-t border-neutral-100 dark:border-neutral-800">
+          <span className="text-xs text-neutral-500">
+            Creates 16:9 widescreen slides with speaker notes
+          </span>
+          <button
             onClick={handleGenerate}
-            isLoading={isLoading}
-            icon={<Presentation className="w-4 h-4" />}
+            disabled={isLoading}
+            className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            {isLoading ? "Generating Deck..." : "Synthesize Slide Deck"}
-          </Button>
+            {isLoading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Designing Deck...</span>
+              </>
+            ) : (
+              <>
+                <span>Generate Presentation</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </>
+            )}
+          </button>
         </div>
-      </Card>
+      </div>
 
-      {/* Rendered Slide Deck Carousel & Studio */}
+      {/* Rendered Live Slide Deck Stage */}
       {result && activeSlide && (
-        <Card className="p-6 md:p-8 animate-in fade-in duration-200 border-slate-300 dark:border-slate-800 shadow-studio">
-          {/* Header Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+        <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm transition-all space-y-6">
+          
+          {/* Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-neutral-800">
             <div>
-              <div className="flex items-center gap-2.5">
-                <Badge variant="purple">VECTOR PPTX ENGINE</Badge>
-                {result.is_demo_output && <Badge variant="warning">SYNTHETIC BENCHMARK</Badge>}
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white mt-1">
+              <span className="text-xs text-neutral-400 font-medium">PRESENTATION PREVIEW</span>
+              <h2 className="text-xl font-medium tracking-tight text-neutral-900 dark:text-white mt-0.5">
                 {result.topic}
               </h2>
             </div>
 
             <div className="flex items-center gap-2">
               {/* Slide Stage Theme Toggle */}
-              <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center p-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
                 <button
                   onClick={() => setSlideTheme('dark')}
-                  className={`p-1.5 rounded transition-all ${slideTheme === 'dark' ? 'bg-slate-900 text-blue-400 shadow-subtle' : 'text-slate-500'}`}
-                  title="Dark Slide Preview"
+                  className={`p-1.5 rounded-md transition-all ${slideTheme === 'dark' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-500'}`}
+                  title="Dark slide preview"
                 >
                   <Moon className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setSlideTheme('light')}
-                  className={`p-1.5 rounded transition-all ${slideTheme === 'light' ? 'bg-white text-amber-500 shadow-subtle' : 'text-slate-500'}`}
-                  title="Light Slide Preview"
+                  className={`p-1.5 rounded-md transition-all ${slideTheme === 'light' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500'}`}
+                  title="Light slide preview"
                 >
                   <Sun className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <Button
-                variant={isEditing ? "amber" : "outline"}
-                size="sm"
+              <button
                 onClick={() => setIsEditing(!isEditing)}
-                icon={isEditing ? <Check className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
+                className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 transition-colors flex items-center gap-1.5"
               >
-                {isEditing ? "Done Editing" : "Edit Slide In-line"}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
+                {isEditing ? <Check className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
+                <span>{isEditing ? "Done" : "Edit Slide"}</span>
+              </button>
+
+              <button
                 onClick={handleExportPptx}
-                isLoading={isExportingPptx}
-                icon={<Download className="w-3.5 h-3.5" />}
+                disabled={isExportingPptx}
+                className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50"
               >
-                Download Editable .PPTX
-              </Button>
+                <Download className="w-3.5 h-3.5" />
+                <span>{isExportingPptx ? "Exporting..." : "Download PowerPoint"}</span>
+              </button>
             </div>
           </div>
 
-          {/* Slide Stage Display (16:9 Widescreen Aspect Ratio) */}
+          {/* Slide Stage Display (16:9 Aspect Ratio) */}
           <div
-            className={`my-6 relative rounded-xl border p-8 sm:p-12 shadow-2xl min-h-[380px] flex flex-col justify-between overflow-hidden text-start transition-colors duration-200 ${
+            className={`aspect-[16/9] w-full rounded-2xl border p-8 sm:p-12 shadow-sm flex flex-col justify-between overflow-hidden text-start transition-colors duration-200 ${
               slideTheme === 'dark'
-                ? 'bg-slate-950 text-white border-slate-800'
-                : 'bg-slate-50 text-slate-900 border-slate-300'
+                ? 'bg-neutral-950 text-white border-neutral-800'
+                : 'bg-neutral-50 text-neutral-900 border-neutral-200'
             }`}
           >
-            {/* Top decorative accent stroke */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-amber-500" />
-
-            {/* Slide Metadata Header */}
-            <div className="flex items-center justify-between text-xs font-mono opacity-60 mb-6">
-              <span className="uppercase tracking-widest text-blue-500 font-bold">
-                LUMINE INTELLIGENCE // SLIDE {String(activeSlide.slide_number).padStart(2, '0')} OF {String(result.slides.length).padStart(2, '0')}
+            {/* Header: Slide Counter */}
+            <div className="flex items-center justify-between text-xs opacity-60">
+              <span className="font-medium tracking-wide">
+                Slide {activeSlide.slide_number} of {result.slides.length}
               </span>
-              <span>{result.deck_type.toUpperCase()}</span>
+              <span className="capitalize">{result.deck_type.replace('_', ' ')}</span>
             </div>
 
-            {/* Slide Title & Subtitle */}
-            <div className="mb-6">
+            {/* Slide Title */}
+            <div className="my-auto space-y-2 max-w-xl">
               {isEditing ? (
-                <div className="space-y-2">
+                <>
                   <input
                     value={activeSlide.title}
                     onChange={(e) => updateActiveSlideTitle(e.target.value)}
-                    className="text-2xl font-bold w-full bg-blue-500/10 border border-blue-400 rounded px-2.5 py-1 text-inherit"
+                    className="text-2xl font-medium w-full bg-white/10 dark:bg-black/20 border border-neutral-500/30 rounded px-2.5 py-1 text-inherit"
                   />
                   <input
                     value={activeSlide.subtitle || ''}
                     onChange={(e) => updateActiveSlideSubtitle(e.target.value)}
-                    placeholder="Slide Subtitle..."
-                    className="text-sm w-full bg-blue-500/10 border border-blue-400 rounded px-2.5 py-1 text-inherit opacity-80"
+                    placeholder="Subtitle..."
+                    className="text-sm w-full bg-white/10 dark:bg-black/20 border border-neutral-500/30 rounded px-2.5 py-1 text-inherit opacity-75"
                   />
-                </div>
+                </>
               ) : (
                 <>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                  <h3 className="text-2xl sm:text-3xl font-medium tracking-tight">
                     {activeSlide.title}
                   </h3>
                   {activeSlide.subtitle && (
-                    <p className="text-sm sm:text-base opacity-75 mt-1.5 font-sans">
+                    <p className="text-sm sm:text-base opacity-75 leading-relaxed font-normal">
                       {activeSlide.subtitle}
                     </p>
                   )}
@@ -300,23 +295,19 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
               )}
             </div>
 
-            {/* Bullet Points Surface */}
-            <div
-              className={`rounded-lg p-6 mb-6 border transition-colors ${
-                slideTheme === 'dark'
-                  ? 'bg-slate-900/90 border-slate-800'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <ul className="space-y-3.5">
+            {/* Bullet Points */}
+            <div className={`rounded-xl p-5 border ${
+              slideTheme === 'dark' ? 'bg-neutral-900/60 border-neutral-800/80' : 'bg-white border-neutral-200/80'
+            }`}>
+              <ul className="space-y-2.5">
                 {activeSlide.bullet_points.map((bp, bIdx) => (
-                  <li key={bIdx} className="flex items-start gap-3 text-xs sm:text-sm leading-relaxed">
-                    <span className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                  <li key={bIdx} className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed">
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 mt-2 shrink-0" />
                     {isEditing ? (
                       <input
                         value={bp}
                         onChange={(e) => updateBulletPoint(bIdx, e.target.value)}
-                        className="w-full bg-blue-500/10 border border-blue-400 rounded px-2 py-0.5 text-inherit"
+                        className="w-full bg-white/10 dark:bg-black/20 border border-neutral-500/30 rounded px-2 py-0.5 text-inherit"
                       />
                     ) : (
                       <span>{bp}</span>
@@ -326,26 +317,25 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
               </ul>
             </div>
 
-            {/* Visual Direction Footer */}
-            {activeSlide.visual_suggestion && (
-              <div className="pt-3 border-t border-slate-500/20 flex items-center gap-2 text-xs opacity-60">
-                <LayoutTemplate className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                <span className="italic">{activeSlide.visual_suggestion}</span>
+            {/* Speaker Notes */}
+            {activeSlide.speaker_notes && (
+              <div className="text-[11px] opacity-50 pt-2 truncate">
+                <span className="font-medium">Note:</span> {activeSlide.speaker_notes}
               </div>
             )}
           </div>
 
           {/* Slide Navigation Pagination */}
           <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+            <div className="flex items-center gap-2 overflow-x-auto py-1">
               {result.slides.map((s, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveSlideIndex(idx)}
-                  className={`px-3 py-1.5 text-xs font-mono rounded-md border transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                     activeSlideIndex === idx
-                      ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-subtle'
-                      : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                   }`}
                 >
                   Slide {s.slide_number}
@@ -353,51 +343,27 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setActiveSlideIndex((prev) => Math.max(0, prev - 1))}
                 disabled={activeSlideIndex === 0}
-                onClick={() => setActiveSlideIndex(Math.max(0, activeSlideIndex - 1))}
-                icon={<ChevronLeft className="w-4 h-4 rtl:rotate-180" />}
+                className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300 disabled:opacity-30"
               >
-                Prev
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setActiveSlideIndex((prev) => Math.min(result.slides.length - 1, prev + 1))}
                 disabled={activeSlideIndex === result.slides.length - 1}
-                onClick={() => setActiveSlideIndex(Math.min(result.slides.length - 1, activeSlideIndex + 1))}
-                icon={<ChevronRight className="w-4 h-4 rtl:rotate-180" />}
+                className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300 disabled:opacity-30"
               >
-                Next
-              </Button>
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* Speaker Notes Drawer with In-line Edit */}
-          <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-start">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <MessageSquare className="w-3.5 h-3.5 text-amber-500" />
-                <span>Executive Speaker Notes</span>
-              </div>
-            </div>
-            {isEditing ? (
-              <textarea
-                value={activeSlide.speaker_notes || ''}
-                onChange={(e) => updateSpeakerNotes(e.target.value)}
-                rows={2}
-                className="w-full text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded p-2 text-slate-800 dark:text-slate-200"
-              />
-            ) : (
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
-                {activeSlide.speaker_notes || "No speaker notes specified for this slide."}
-              </p>
-            )}
-          </div>
-        </Card>
+        </div>
       )}
+
     </div>
   );
 };

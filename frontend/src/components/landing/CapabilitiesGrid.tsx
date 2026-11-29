@@ -2,179 +2,117 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Card } from '../ui/Card';
-import { Badge } from '../ui/Badge';
-import { Button } from '../ui/Button';
 import {
   FileText,
   Presentation,
   Table,
   GitBranch,
-  Search,
-  Target,
-  DollarSign,
-  Users,
-  Briefcase,
-  Layers,
   ArrowRight,
-  CheckCircle2
+  Sparkles
 } from 'lucide-react';
 
 export const CapabilitiesGrid: React.FC = () => {
-  const pillars = [
+  const capabilities = [
     {
-      pillar: "Strategy & Executive Governance",
-      summary: "High-stakes corporate planning, RFP proposals, contract drafts, and verified research dossiers.",
-      domains: [
-        {
-          name: "Document Studio",
-          format: ".DOCX & .PDF",
-          badgeVariant: "info" as const,
-          desc: "Business plans, proposals, SOPs, and agreements with Pydantic schema validation and explicit legal disclosures.",
-          icon: <FileText className="w-5 h-5 text-blue-500" />
-        },
-        {
-          name: "Strategic Market Research",
-          format: "Dossier",
-          badgeVariant: "default" as const,
-          desc: "TAM/SAM/SOM market sizing, competitor matrices, and SWOT/PESTLE frameworks grounded in verified data.",
-          icon: <Search className="w-5 h-5 text-amber-500" />
-        }
-      ]
+      icon: <FileText className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />,
+      title: "Executive Documents & Proposals",
+      tag: "DOCX & PDF",
+      description: "Draft comprehensive strategic plans, client proposals, standard operating procedures, and agreements. Formatted with clear typography, structural hierarchy, and instant export to Microsoft Word and PDF.",
+      examples: ["Business proposals", "Strategic plans", "Operating procedures", "Research dossiers"],
+      actionPrompt: "Draft an enterprise RFP response for a cloud migration"
     },
     {
-      pillar: "Capital & Financial Engine",
-      summary: "Multi-year financial forecasts, OpEx budgets, unit economics models, and CSV anomaly ingestion.",
-      domains: [
-        {
-          name: "Financial Modeler",
-          format: ".XLSX",
-          badgeVariant: "success" as const,
-          desc: "Multi-worksheet pro forma ledgers, P&L statements, headcount budgets, and editable Excel models.",
-          icon: <Table className="w-5 h-5 text-emerald-500" />
-        },
-        {
-          name: "Spreadsheet Ingestion",
-          format: "Data Audit",
-          badgeVariant: "default" as const,
-          desc: "Ingests raw transaction CSVs, flags statistical outliers, and recommends tactical directives.",
-          icon: <DollarSign className="w-5 h-5 text-teal-500" />
-        }
-      ]
+      icon: <Presentation className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />,
+      title: "Presentations & Pitch Decks",
+      tag: "PPTX Vector",
+      description: "Build 16:9 widescreen presentation decks with slide structure, visual rhythm, and speaker notes. Fully editable in-browser and exported to genuine PowerPoint files.",
+      examples: ["Investor pitch decks", "Board updates", "Product keynotes", "Sales presentations"],
+      actionPrompt: "Generate a 10-slide Seed stage pitch deck for SaaS"
     },
     {
-      pillar: "Visuals & Presentation Architecture",
-      summary: "Board-level pitch decks with editable vector shapes and operational process flowcharts.",
-      domains: [
-        {
-          name: "Presentation Creator",
-          format: ".PPTX Vector",
-          badgeVariant: "purple" as const,
-          desc: "16:9 widescreen slide decks with structured typography, shapes, and embedded executive speaker notes.",
-          icon: <Presentation className="w-5 h-5 text-purple-500" />
-        },
-        {
-          name: "Visual System Architect",
-          format: ".SVG / Mermaid",
-          badgeVariant: "default" as const,
-          desc: "Process flowcharts, org trees, and microservices architecture blueprints with interactive vector rendering.",
-          icon: <GitBranch className="w-5 h-5 text-indigo-500" />
-        }
-      ]
+      icon: <Table className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />,
+      title: "Financial Models & Forecasts",
+      tag: "XLSX Workbook",
+      description: "Generate multi-sheet financial pro-formas, operating budgets, revenue projections, and unit economics. Complete with tabular formulas and exported directly to Microsoft Excel.",
+      examples: ["3-year cash flow projections", "Unit economics models", "Headcount budgets", "SaaS revenue forecasts"],
+      actionPrompt: "Build a 3-year financial model with OpEx and headcount"
     },
     {
-      pillar: "Growth, Talent & Operations",
-      summary: "End-to-end organizational enablement across marketing, human resources, and project workflows.",
-      domains: [
-        {
-          name: "Omnichannel Growth Engine",
-          format: "Campaign Plan",
-          badgeVariant: "default" as const,
-          desc: "Go-to-market strategies, persona battlecards, and promotional calendars aligned with project goals.",
-          icon: <Target className="w-5 h-5 text-rose-500" />
-        },
-        {
-          name: "Talent & Operations Framework",
-          format: "WBS & SOPs",
-          badgeVariant: "default" as const,
-          desc: "Role descriptions, interview scorecards, RACI matrices, and operational risk registers.",
-          icon: <Users className="w-5 h-5 text-cyan-500" />
-        }
-      ]
+      icon: <GitBranch className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />,
+      title: "System Architecture & Flowcharts",
+      tag: "SVG & Mermaid",
+      description: "Visualize cloud infrastructure, business processes, user journey flows, and microservices topologies with scalable vector graphics and zoomable canvas controls.",
+      examples: ["Cloud architectures", "Process flowcharts", "Data pipeline topologies", "Org hierarchies"],
+      actionPrompt: "Create a microservices event-driven architecture diagram"
     }
   ];
 
   return (
-    <section id="solutions" className="py-20 md:py-28 border-b border-slate-200/80 dark:border-slate-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400 font-semibold">
-            Institutional Coverage
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white mt-2">
-            The 10-Domain Enterprise Matrix
+    <section id="capabilities" className="py-20 md:py-28 border-t border-neutral-200/60 dark:border-neutral-800/60">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        
+        {/* Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-neutral-900 dark:text-neutral-50 leading-tight">
+            Everything your business creates. In one place.
           </h2>
-          <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
-            Engineered to replace fragmented single-purpose AI wrappers with a cohesive, professional suite.
+          <p className="mt-3.5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 font-normal leading-relaxed">
+            Lumine unifies document creation, presentation design, financial modeling, and system architecture into a quiet, coherent workflow.
           </p>
         </div>
 
-        {/* 4 Pillars Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {pillars.map((pil, idx) => (
-            <Card key={idx} className="p-6 md:p-8 flex flex-col justify-between border-slate-200 dark:border-slate-800/90 shadow-card">
+        {/* 2x2 Clean Editorial Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          {capabilities.map((cap, idx) => (
+            <div
+              key={idx}
+              className="group p-6 sm:p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between"
+            >
               <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-[11px] font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400 font-bold">
-                    Pillar {String(idx + 1).padStart(2, '0')}
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+                    {cap.icon}
+                  </div>
+                  <span className="text-xs font-medium text-neutral-500 bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 rounded-full">
+                    {cap.tag}
                   </span>
-                  <span className="text-xs text-slate-400 font-mono">2 Specialized Engines</span>
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-3">
-                  {pil.pillar}
+                <h3 className="text-xl font-medium text-neutral-900 dark:text-neutral-100">
+                  {cap.title}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  {pil.summary}
+
+                <p className="mt-2.5 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed font-normal">
+                  {cap.description}
                 </p>
 
-                {/* Sub-domain items */}
-                <div className="mt-6 space-y-4">
-                  {pil.domains.map((dom, dIdx) => (
-                    <div
-                      key={dIdx}
-                      className="p-4 bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 rounded-lg hover:border-blue-500/40 transition-colors"
+                {/* Example Pills */}
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {cap.examples.map((ex, eIdx) => (
+                    <span
+                      key={eIdx}
+                      className="text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800/40 px-2.5 py-0.5 rounded-md"
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2.5">
-                          {dom.icon}
-                          <span className="font-semibold text-sm text-slate-900 dark:text-white">
-                            {dom.name}
-                          </span>
-                        </div>
-                        <Badge variant={dom.badgeVariant}>{dom.format}</Badge>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {dom.desc}
-                      </p>
-                    </div>
+                      {ex}
+                    </span>
                   ))}
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  Full server-side synthesis
-                </span>
-                <Link href="/workspace">
-                  <Button size="sm" variant="ghost" icon={<ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />} iconPosition="end">
-                    Open in Studio
-                  </Button>
+              {/* Action Link */}
+              <div className="mt-6 pt-5 border-t border-neutral-100 dark:border-neutral-800/60 flex items-center justify-between">
+                <Link
+                  href={`/workspace?prompt=${encodeURIComponent(cap.actionPrompt)}`}
+                  className="text-xs font-medium text-neutral-900 dark:text-neutral-200 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1.5 transition-colors"
+                >
+                  <span>Create in Workspace</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </div>
-            </Card>
+            </div>
           ))}
         </div>
+
       </div>
     </section>
   );

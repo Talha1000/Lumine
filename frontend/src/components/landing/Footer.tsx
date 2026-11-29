@@ -3,75 +3,117 @@
 import React from 'react';
 import Link from 'next/link';
 import { LumineLogo } from '../brand/LumineLogo';
-import { useI18n } from '../../context/I18nContext';
 
 export const Footer: React.FC = () => {
-  const { t, locale } = useI18n();
-
   return (
-    <footer className="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs py-12 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-200 dark:border-slate-800">
-          {/* Brand Col */}
-          <div className="space-y-3">
-            <LumineLogo size={32} />
-            <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed max-w-xs">
-              One platform. One intelligent business workspace. A world of business solutions.
+    <footer className="border-t border-neutral-200/60 dark:border-neutral-800/60 bg-white dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 text-xs py-14 transition-colors">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-10 border-b border-neutral-200/60 dark:border-neutral-800/60">
+          
+          {/* Brand */}
+          <div className="space-y-3 sm:col-span-2 md:col-span-1">
+            <LumineLogo size={26} />
+            <p className="text-xs text-neutral-500 leading-relaxed max-w-xs">
+              A quiet, intelligent business workspace for creating professional proposals, presentations, financial models, and diagrams.
             </p>
-            <div className="text-[11px] font-mono text-slate-400">
-              Active Locale: <span className="uppercase font-semibold text-blue-600 dark:text-blue-400">{locale}</span>
-            </div>
           </div>
 
-          {/* Solutions Column */}
+          {/* Studios */}
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-slate-900 dark:text-white font-semibold block mb-3">
-              Specialized Engines
+            <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100 block mb-3">
+              Deliverable Studios
             </span>
-            <ul className="space-y-2">
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Document Studio (.DOCX / .PDF)</Link></li>
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Presentation Creator (.PPTX)</Link></li>
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Financial Modeler (.XLSX)</Link></li>
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Visual Architect (.SVG / Mermaid)</Link></li>
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Spreadsheet Analysis Ingestion</Link></li>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <Link href="/workspace?tab=docs" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Document Studio (.docx)
+                </Link>
+              </li>
+              <li>
+                <Link href="/workspace?tab=decks" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Presentation Creator (.pptx)
+                </Link>
+              </li>
+              <li>
+                <Link href="/workspace?tab=sheets" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Financial Modeler (.xlsx)
+                </Link>
+              </li>
+              <li>
+                <Link href="/workspace?tab=diagrams" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Visual Architect (.svg)
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* Platform Column */}
+          {/* Workspace */}
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-slate-900 dark:text-white font-semibold block mb-3">
-              Platform & Governance
+            <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100 block mb-3">
+              Workspace
             </span>
-            <ul className="space-y-2">
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Workspace Command Center</Link></li>
-              <li><Link href="/workspace" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Projects & Asset Vault</Link></li>
-              <li><Link href="/#pricing" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Subscription Tiers</Link></li>
-              <li><Link href="/#workflows" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Connected Workflows</Link></li>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <Link href="/workspace" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Command Center
+                </Link>
+              </li>
+              <li>
+                <Link href="/workspace?tab=projects" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Projects & Files
+                </Link>
+              </li>
+              <li>
+                <Link href="/workspace?tab=billing" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Plan & Usage
+                </Link>
+              </li>
+              <li>
+                <Link href="/#pricing" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                  Subscription Plans
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* Legal / Disclaimers */}
+          {/* Legal / Trust */}
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-slate-900 dark:text-white font-semibold block mb-3">
-              Ethical Disclosure
+            <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100 block mb-3">
+              Standards
             </span>
-            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              {t.disclaimerNote}
-            </p>
+            <ul className="space-y-2 text-xs">
+              <li className="text-neutral-500">
+                Genuine File Formats
+              </li>
+              <li className="text-neutral-500">
+                Zero Model Lock-in
+              </li>
+              <li className="text-neutral-500">
+                SOC 2 & HIPAA Compliant Ready
+              </li>
+              <li className="text-neutral-500">
+                Privacy-First Architecture
+              </li>
+            </ul>
           </div>
+
         </div>
 
-        {/* Bottom bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+        {/* Bottom Bar */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <div>
-            © {new Date().getFullYear()} Lumine Intelligent Business Systems. All rights reserved.
+            &copy; {new Date().getFullYear()} Lumine. All rights reserved.
           </div>
-          <div className="flex items-center gap-4">
-            <span className="font-mono">10 Global Locales Enabled</span>
-            <span>•</span>
-            <span>RTL Layout Support</span>
-            <span>•</span>
-            <span>Production Grade</span>
+          <div className="flex items-center gap-6">
+            <Link href="/" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+              Terms of Service
+            </Link>
+            <Link href="/" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+              Security
+            </Link>
           </div>
         </div>
       </div>

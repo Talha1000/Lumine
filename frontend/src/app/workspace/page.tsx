@@ -1,53 +1,46 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { WorkspaceSidebar, WorkspaceTabId } from '../../components/navigation/WorkspaceSidebar';
 import { WorkspaceHeader } from '../../components/navigation/WorkspaceHeader';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { DocumentStudio } from '../../components/tools/DocumentStudio';
 import { PresentationStudio } from '../../components/tools/PresentationStudio';
 import { SpreadsheetStudio } from '../../components/tools/SpreadsheetStudio';
 import { DiagramStudio } from '../../components/tools/DiagramStudio';
 import { SpreadsheetAnalyzer } from '../../components/tools/SpreadsheetAnalyzer';
-import { ToolBrowser } from '../../components/workspace/ToolBrowser';
 import { BillingDashboard } from '../../components/workspace/BillingDashboard';
 import { ProjectManager } from '../../components/workspace/ProjectManager';
 import { useAuth } from '../../context/AuthContext';
-import { useI18n } from '../../context/I18nContext';
 import {
-  Sparkles,
   FileText,
   Presentation,
   Table,
   GitBranch,
-  BarChart3,
-  Layers,
-  FolderKanban,
-  CreditCard,
-  Send,
-  Zap,
-  Bot,
   ArrowRight,
-  FolderPlus
+  Sparkles,
+  CheckCircle2,
+  Clock,
+  Send,
+  Loader2,
+  FolderKanban
 } from 'lucide-react';
 
 const TAB_TITLES: Record<WorkspaceTabId, string> = {
-  launcher: "AI Command Center & Task Dispatcher",
-  docs: "Document Studio (.DOCX / .PDF)",
-  decks: "Presentation Creator (.PPTX Vector)",
-  sheets: "Financial Modeler (.XLSX)",
-  diagrams: "Visual Diagram Architect (.SVG)",
-  analyzer: "Spreadsheet Data Ingestion & Audit",
-  tools: "10-Domain Enterprise Tool Catalog",
-  projects: "Projects & Asset Storage Vault",
-  billing: "Subscription & Entitlement Dashboard",
+  launcher: "Overview",
+  docs: "Document Studio",
+  decks: "Presentation Creator",
+  sheets: "Financial Modeler",
+  diagrams: "Visual Architect",
+  analyzer: "Data Analysis",
+  tools: "Tool Catalog",
+  projects: "Projects & Files",
+  billing: "Plan & Usage",
 };
 
-export default function WorkspacePage() {
+function WorkspaceContent() {
+  const searchParams = useSearchParams();
   const { user, subscription } = useAuth();
-  const { t, locale } = useI18n();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('launcher');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -55,46 +48,95 @@ export default function WorkspacePage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Natural Language Task Launcher
+  // Natural Language Task Dispatcher
   const [prompt, setPrompt] = useState('');
   const [isClassifying, setIsClassifying] = useState(false);
   const [classifyResult, setClassifyResult] = useState<any | null>(null);
 
-  const handleClassify = async (e: React.FormEvent) => {
+  // Check URL query parameters for tab or initial prompt
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as WorkspaceTabId;
+    if (tabParam && TAB_TITLES[tabParam]) {
+      setActiveTab(tabParam);
+    }
+    const initialPrompt = searchParams.get('prompt');
+    if (initialPrompt) {
+      setPrompt(initialPrompt);
+    }
+  }, [searchParams]);
+
+  const handleClassifyAndRoute = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prompt.trim()) return;
     setIsClassifying(true);
     setClassifyResult(null);
+
     try {
       const res = await fetch('/api/v1/ai/classify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt,
-          target_language: locale
+          prompt: prompt.trim(),
+          target_language: 'en'
         })
       });
+
       if (res.ok) {
         const data = await res.json();
         setClassifyResult(data);
+        // Automatically route to the target studio based on detected intent
+        const tool = data.recommended_tool;
+        if (tool === 'presentation_creator') setActiveTab('decks');
+        else if (tool === 'spreadsheet_modeler') setActiveTab('sheets');
+        else if (tool === 'diagram_editor') setActiveTab('diagrams');
+        else setActiveTab('docs');
+      } else {
+        // Fallback to docs
+        setActiveTab('docs');
       }
     } catch (err) {
       console.error(err);
+      setActiveTab('docs');
     } finally {
       setIsClassifying(false);
     }
   };
 
-  const handleLaunchRecommendedTool = (tool: string) => {
-    if (tool === 'presentation_creator') setActiveTab('decks');
-    else if (tool === 'spreadsheet_modeler') setActiveTab('sheets');
-    else if (tool === 'diagram_editor') setActiveTab('diagrams');
-    else setActiveTab('docs');
-  };
+  const directQuickStarts = [
+    {
+      title: "Board-Level Strategic Plan",
+      desc: "Comprehensive executive roadmap, market positioning, and milestones.",
+      tab: 'docs' as WorkspaceTabId,
+      icon: <FileText className="w-4 h-4 text-neutral-800 dark:text-neutral-200" />,
+      promptText: "Draft a comprehensive 2026 strategic plan with market analysis and executive milestones."
+    },
+    {
+      title: "Series A Pitch Deck",
+      desc: "10-slide investor presentation with market sizing and business model.",
+      tab: 'decks' as WorkspaceTabId,
+      icon: <Presentation className="w-4 h-4 text-neutral-800 dark:text-neutral-200" />,
+      promptText: "Create a 10-slide Series A pitch deck for a B2B SaaS platform with traction metrics."
+    },
+    {
+      title: "3-Year Pro-Forma Forecast",
+      desc: "Multi-sheet financial model covering revenue, OpEx, and cash flow.",
+      tab: 'sheets' as WorkspaceTabId,
+      icon: <Table className="w-4 h-4 text-neutral-800 dark:text-neutral-200" />,
+      promptText: "Build a 3-year financial model with revenue projections, OpEx headcount, and net profit."
+    },
+    {
+      title: "System Architecture Map",
+      desc: "Cloud infrastructure topology and event-driven microservices flow.",
+      tab: 'diagrams' as WorkspaceTabId,
+      icon: <GitBranch className="w-4 h-4 text-neutral-800 dark:text-neutral-200" />,
+      promptText: "Design a scalable microservices cloud architecture with API gateway and databases."
+    }
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex font-sans transition-colors overflow-hidden">
-      {/* Collapsible Ergonomic Sidebar */}
+    <div className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex font-sans transition-colors overflow-hidden">
+      
+      {/* Sleek Workspace Navigation Sidebar */}
       <WorkspaceSidebar
         activeTab={activeTab}
         onSelectTab={(tab) => {
@@ -102,161 +144,163 @@ export default function WorkspacePage() {
           setIsMobileSidebarOpen(false);
         }}
         creditsRemaining={subscription?.credits_remaining ?? 25}
-        planName={subscription?.plan?.name || "Free Starter"}
+        planName={subscription?.plan?.name ?? 'Starter'}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         activeProjectName={selectedProjectName}
       />
 
-      {/* Main Studio Viewport */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+      {/* Main Workspace Stage */}
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto">
         <WorkspaceHeader
           currentStudioName={TAB_TITLES[activeTab]}
           onMobileMenuToggle={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
         />
 
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Active Tab View */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto">
+          
+          {/* VIEW: Launcher / Home Overview */}
           {activeTab === 'launcher' && (
-            <div className="space-y-6">
-              {/* Natural Language Strategic Task Orchestrator */}
-              <Card className="p-6 md:p-8 border-blue-500/30 dark:border-blue-500/30 bg-gradient-to-br from-white via-slate-50 to-blue-50/20 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 shadow-studio">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2.5 bg-blue-600 text-white rounded-lg shadow-sm">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
-                      Autonomous Business Task Orchestrator
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Describe your organizational requirement in natural language. The router classifies intent and prepares the structured deliverable studio.
-                    </p>
+            <div className="space-y-12 py-4 sm:py-8">
+              
+              {/* Central Welcoming Section: "What would you like to get done?" */}
+              <div className="text-center max-w-2xl mx-auto space-y-3">
+                <h1 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-neutral-900 dark:text-neutral-50">
+                  What would you like to get done?
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 font-normal">
+                  Describe your business task in plain words. Lumine prepares the deliverable and routes you to the focused editor.
+                </p>
+              </div>
+
+              {/* Large Conversational Task Input Box */}
+              <form onSubmit={handleClassifyAndRoute} className="max-w-2xl mx-auto">
+                <div className="bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-2xl shadow-sm hover:border-neutral-400 dark:hover:border-neutral-700 transition-all p-4 focus-within:ring-2 focus-within:ring-neutral-900 dark:focus-within:ring-white/20 focus-within:border-transparent">
+                  <textarea
+                    rows={3}
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder="e.g. Draft an executive proposal for our enterprise client, or build a 10-slide pitch deck..."
+                    className="w-full bg-transparent text-sm sm:text-base text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none resize-none leading-relaxed"
+                  />
+
+                  <div className="mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+                    <span className="text-xs text-neutral-400">
+                      Press enter or click start to begin
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={isClassifying || !prompt.trim()}
+                      className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-40 shrink-0"
+                    >
+                      {isClassifying ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Routing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Start Working</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
+              </form>
 
-                <form onSubmit={handleClassify} className="mt-6 space-y-4">
-                  <div className="relative">
-                    <textarea
-                      value={prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                      rows={3}
-                      className="w-full text-xs sm:text-sm px-4 py-3 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 pr-28 shadow-inner font-sans leading-relaxed"
-                      placeholder={t.aiAssistantPlaceholder}
-                    />
-                    <div className="absolute right-3 bottom-3">
-                      <Button
-                        type="submit"
-                        size="sm"
-                        isLoading={isClassifying}
-                        icon={<Send className="w-3.5 h-3.5 rtl:rotate-180" />}
-                      >
-                        Dispatch Task
-                      </Button>
-                    </div>
-                  </div>
-                </form>
-
-                {/* Quick Inquiry Buttons */}
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Direct Presets:</span>
-                  <button
-                    onClick={() => setPrompt("Draft an investor pitch deck with 6 slides for our B2B logistics AI platform")}
-                    className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-300 transition-colors"
-                  >
-                    Series A Pitch Deck (.PPTX)
-                  </button>
-                  <button
-                    onClick={() => setPrompt("Build a 3-year financial model with revenue forecast, COGS, and headcount budget")}
-                    className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-300 transition-colors"
-                  >
-                    3-Year Financial Model (.XLSX)
-                  </button>
-                  <button
-                    onClick={() => setPrompt("Synthesize a strategic enterprise business proposal with scope, benchmarks, and risk mitigation")}
-                    className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-300 transition-colors"
-                  >
-                    Strategic Business Plan (.DOCX)
-                  </button>
-                  <button
-                    onClick={() => setPrompt("Create an operational flowchart of the enterprise customer onboarding lifecycle")}
-                    className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-300 transition-colors"
-                  >
-                    System Architecture (.SVG)
-                  </button>
+              {/* Quick-Start Cards */}
+              <div className="max-w-3xl mx-auto space-y-4">
+                <div className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                  Or pick a focused studio:
                 </div>
 
-                {/* Task Classification Outcome Card */}
-                {classifyResult && (
-                  <div className="mt-6 p-5 bg-white dark:bg-slate-900 border border-blue-500/40 rounded-xl shadow-card animate-in fade-in duration-200 text-start">
-                    <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="info">CLASSIFICATION CONFIRMED</Badge>
-                        <span className="text-xs font-mono text-slate-500">
-                          Confidence: {(classifyResult.confidence_score * 100).toFixed(0)}%
-                        </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {directQuickStarts.map((qs, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setPrompt(qs.promptText);
+                        setActiveTab(qs.tab);
+                      }}
+                      className="p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 hover:border-neutral-300 dark:hover:border-neutral-700 text-start transition-all group flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
+                          {qs.icon}
+                        </div>
+                        <h2 className="text-sm font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          {qs.title}
+                        </h2>
+                        <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed font-normal">
+                          {qs.desc}
+                        </p>
                       </div>
-                      <Button
-                        size="sm"
-                        onClick={() => handleLaunchRecommendedTool(classifyResult.recommended_tool)}
-                        icon={<ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />}
-                        iconPosition="end"
-                      >
-                        Proceed to {classifyResult.tool_category}
-                      </Button>
-                    </div>
 
-                    <div className="my-3">
-                      <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                        {classifyResult.suggested_title}
-                      </h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                        {classifyResult.reasoning}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </Card>
+                      <div className="mt-4 flex items-center gap-1 text-xs font-medium text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white transition-colors">
+                        <span>Open Studio</span>
+                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {/* Embedded Tool Browser Matrix */}
-              <ToolBrowser
-                onSelectTool={(toolId) => {
-                  if (toolId === 'presentation_studio') setActiveTab('decks');
-                  else if (toolId === 'spreadsheet_studio') setActiveTab('sheets');
-                  else if (toolId === 'diagram_studio') setActiveTab('diagrams');
-                  else setActiveTab('docs');
-                }}
-              />
             </div>
           )}
 
-          {activeTab === 'docs' && <DocumentStudio projectId={selectedProjectId || undefined} />}
-          {activeTab === 'decks' && <PresentationStudio projectId={selectedProjectId || undefined} />}
-          {activeTab === 'sheets' && <SpreadsheetStudio projectId={selectedProjectId || undefined} />}
-          {activeTab === 'diagrams' && <DiagramStudio projectId={selectedProjectId || undefined} />}
-          {activeTab === 'analyzer' && <SpreadsheetAnalyzer />}
-          {activeTab === 'tools' && (
-            <ToolBrowser
-              onSelectTool={(toolId) => {
-                if (toolId === 'presentation_studio') setActiveTab('decks');
-                else if (toolId === 'spreadsheet_studio') setActiveTab('sheets');
-                else if (toolId === 'diagram_studio') setActiveTab('diagrams');
-                else setActiveTab('docs');
-              }}
-            />
+          {/* VIEW: Deliverable Studios */}
+          {activeTab === 'docs' && (
+            <DocumentStudio projectId={selectedProjectId ?? undefined} />
           )}
+
+          {activeTab === 'decks' && (
+            <PresentationStudio projectId={selectedProjectId ?? undefined} />
+          )}
+
+          {activeTab === 'sheets' && (
+            <SpreadsheetStudio projectId={selectedProjectId ?? undefined} />
+          )}
+
+          {activeTab === 'diagrams' && (
+            <DiagramStudio projectId={selectedProjectId ?? undefined} />
+          )}
+
+          {activeTab === 'analyzer' && (
+            <SpreadsheetAnalyzer />
+          )}
+
+          {/* VIEW: Management */}
           {activeTab === 'projects' && (
             <ProjectManager
-              selectedProjectId={selectedProjectId}
               onSelectProject={(id, name) => {
                 setSelectedProjectId(id);
                 setSelectedProjectName(name);
               }}
             />
           )}
-          {activeTab === 'billing' && <BillingDashboard />}
+
+          {activeTab === 'billing' && (
+            <BillingDashboard />
+          )}
+
         </main>
       </div>
+
     </div>
+  );
+}
+
+export default function WorkspacePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center text-xs text-neutral-400">
+          Loading Workspace...
+        </div>
+      }
+    >
+      <WorkspaceContent />
+    </Suspense>
   );
 }

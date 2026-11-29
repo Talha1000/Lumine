@@ -3,7 +3,6 @@
 import React from 'react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { useI18n } from '../../context/I18nContext';
 import {
   FileText,
   Presentation,
@@ -23,7 +22,6 @@ interface ToolBrowserProps {
 }
 
 export const ToolBrowser: React.FC<ToolBrowserProps> = ({ onSelectTool }) => {
-  const { t } = useI18n();
 
   const categories = [
     {

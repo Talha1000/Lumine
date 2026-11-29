@@ -5,7 +5,6 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useAuth } from '../../context/AuthContext';
-import { useI18n } from '../../context/I18nContext';
 import { Check, Zap, CreditCard, ShieldCheck, ArrowUpRight } from 'lucide-react';
 
 interface PlanInfo {
@@ -21,7 +20,6 @@ interface PlanInfo {
 
 export const BillingDashboard: React.FC = () => {
   const { subscription, token, refreshSubscription } = useAuth();
-  const { t } = useI18n();
 
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);

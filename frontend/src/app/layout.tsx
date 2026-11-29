@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '../context/ThemeContext';
-import { I18nProvider } from '../context/I18nContext';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
   title: 'Lumine — Intelligent Business Solutions Platform',
-  description: 'One Platform. One Intelligent Business Workspace. A World of Business Solutions.',
+  description: 'A calm, intelligent business workspace for creating professional proposals, presentations, financial models, and system diagrams.',
   icons: {
     icon: '/favicon.ico',
   },
@@ -19,13 +18,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white">
+      <body className="min-h-screen bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-neutral-950">
         <ThemeProvider>
-          <I18nProvider>
-            <AuthProvider>
-              {children}
-            </AuthProvider>
-          </I18nProvider>
+          <AuthProvider>
+            {children}
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

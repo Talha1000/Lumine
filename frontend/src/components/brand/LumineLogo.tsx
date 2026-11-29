@@ -8,60 +8,56 @@ interface LumineLogoProps {
 
 export const LumineLogo: React.FC<LumineLogoProps> = ({
   className = '',
-  size = 32,
+  size = 28,
   showWordmark = true,
 }) => {
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
-      {/* The Lumine Prismatic Monolith: Pure geometric isometric prism */}
+    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+      {/* Lumine Minimal Aperture Emblem: Pure, refined geometry */}
       <svg
         width={size}
         height={size}
-        viewBox="0 0 40 40"
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="transition-transform duration-300 hover:scale-105 shrink-0"
+        className="shrink-0 transition-opacity duration-200 hover:opacity-85"
       >
-        <g transform="translate(0, 1)">
-          {/* Top Facet: Synthesis & Value (Warm Imperial Amber) */}
-          <polygon
-            points="20,4 33,11.5 20,19 7,11.5"
-            className="fill-amber-500 dark:fill-amber-400 transition-colors"
-          />
-
-          {/* Left Facet: Foundation & Structure (Architectural Slate/Navy) */}
-          <polygon
-            points="7,11.5 20,19 20,34 7,26.5"
-            className="fill-slate-700 dark:fill-slate-600 transition-colors"
-          />
-
-          {/* Right Facet: Intelligence & Refraction (Electric Sapphire) */}
-          <polygon
-            points="20,19 33,11.5 33,26.5 20,34"
-            className="fill-blue-600 dark:fill-blue-500 transition-colors"
-          />
-
-          {/* Precision Inset 'L' Monogram Cutaway */}
-          <path
-            d="M15 15L15 28L25 28"
-            stroke="white"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="opacity-95"
-          />
-        </g>
+        {/* Soft rounded container with subtle border */}
+        <rect
+          x="1"
+          y="1"
+          width="30"
+          height="30"
+          rx="8"
+          className="fill-neutral-900 dark:fill-white stroke-neutral-800 dark:stroke-neutral-200"
+          strokeWidth="1"
+        />
+        {/* The Lumine Focal Beam: An elegant geometric aperture */}
+        <circle
+          cx="16"
+          cy="16"
+          r="6.5"
+          className="stroke-white dark:stroke-neutral-900"
+          strokeWidth="2"
+        />
+        <path
+          d="M16 9.5V6.5M16 25.5V22.5M9.5 16H6.5M25.5 16H22.5"
+          className="stroke-white/70 dark:stroke-neutral-900/70"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+        />
+        <circle
+          cx="16"
+          cy="16"
+          r="2.2"
+          className="fill-white dark:fill-neutral-900"
+        />
       </svg>
 
       {showWordmark && (
-        <div className="flex flex-col text-start">
-          <span className="font-extrabold text-lg tracking-tight text-slate-950 dark:text-white font-sans leading-none">
-            LUMINE
-          </span>
-          <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 dark:text-slate-400 mt-0.5">
-            Business Workspace
-          </span>
-        </div>
+        <span className="font-semibold text-lg tracking-[-0.03em] text-neutral-900 dark:text-neutral-100 font-sans leading-none">
+          Lumine
+        </span>
       )}
     </div>
   );

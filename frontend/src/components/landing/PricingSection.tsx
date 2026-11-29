@@ -2,161 +2,140 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
-import { useI18n } from '../../context/I18nContext';
 import { Check, ArrowRight } from 'lucide-react';
 
 export const PricingSection: React.FC = () => {
-  const { t } = useI18n();
-
   const plans = [
     {
       name: "Starter",
       price: "$0",
       period: "forever free",
-      badge: "No Credit Card",
-      credits: "25 Credits / mo",
-      projects: "Up to 3 Projects",
-      formats: "Markdown, CSV, PDF",
+      description: "Ideal for exploring Lumine and generating initial documents and pitch decks.",
+      credits: "25 credits / month",
       features: [
-        "25 AI Generation Credits / month",
-        "Up to 3 Active Projects",
-        "Basic Markdown, CSV, and PDF exports",
-        "Access to standard business templates",
-        "Community Support"
+        "25 deliverable credits every month",
+        "Up to 3 active projects",
+        "Export to Word (.docx) and PDF",
+        "Full access to presentation and financial studios",
+        "Deterministic local generation engine"
       ],
-      cta: "Start Free",
-      popular: false
+      cta: "Get Started Free",
+      popular: false,
     },
     {
-      name: "Plus",
-      price: "$19",
+      name: "Professional",
+      price: "$29",
       period: "per month",
-      badge: "Fast Growing",
-      credits: "300 Credits / mo",
-      projects: "Up to 15 Projects",
-      formats: "All (DOCX, PPTX, XLSX, PDF)",
+      description: "For founders, consultants, and teams who produce client-facing deliverables regularly.",
+      credits: "500 credits / month",
       features: [
-        "300 AI Generation Credits / month",
-        "Up to 15 Active Projects",
-        "Editable PPTX, DOCX & XLSX exports",
-        "Automated Spreadsheet & Financial Ingestion",
-        "Enhanced execution speed",
-        "Priority Email Support"
+        "500 deliverable credits every month",
+        "Unlimited active projects",
+        "All exports: DOCX, PPTX, XLSX, SVG, and PDF",
+        "In-line deliverable editing & customization",
+        "Automated spreadsheet analysis & KPI extraction",
+        "Priority AI generation speed"
       ],
-      cta: "Choose Plus",
-      popular: false
+      cta: "Start with Professional",
+      popular: true,
     },
     {
-      name: "Pro",
-      price: "$49",
+      name: "Organization",
+      price: "$79",
       period: "per month",
-      badge: "Most Popular",
-      credits: "1,000 Credits / mo",
-      projects: "Up to 50 Projects",
-      formats: "All Formats + Vector SVG",
+      description: "For corporate departments and consulting practices requiring deep volume and custom workflows.",
+      credits: "2,000 credits / month",
       features: [
-        "1,000 AI Generation Credits / month",
-        "Up to 50 Active Projects",
-        "Vector SVG Diagram export",
-        "Cross-Tool Context Workflow chaining",
-        "Gemini Pro deep research reasoning",
-        "Dedicated Slack channel"
+        "2,000 deliverable credits every month",
+        "Unlimited projects & team workspaces",
+        "Advanced multi-sheet financial modeling",
+        "High-resolution vector architecture diagrams",
+        "Dedicated workspace support",
+        "Custom template integration"
       ],
-      cta: "Choose Pro",
-      popular: true
-    },
-    {
-      name: "Premium",
-      price: "$129",
-      period: "per month",
-      badge: "Enterprise",
-      credits: "3,500 Credits / mo",
-      projects: "Unlimited Projects",
-      formats: "All Formats + White-label",
-      features: [
-        "3,500 AI Generation Credits / month",
-        "Unlimited Projects & Custom Workspaces",
-        "White-label document & slide branding",
-        "Custom corporate templates",
-        "Enterprise SLA & dedicated account manager"
-      ],
-      cta: "Choose Premium",
-      popular: false
+      cta: "Start with Organization",
+      popular: false,
     }
   ];
 
   return (
-    <section id="pricing" className="py-20 md:py-28 border-b border-slate-200/80 dark:border-slate-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400 font-semibold">
-            Predictable Economics
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white mt-2">
-            {t.pricingTitle}
+    <section id="pricing" className="py-20 md:py-28 border-t border-neutral-200/60 dark:border-neutral-800/60">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        
+        {/* Header */}
+        <div className="text-center max-w-xl mx-auto mb-16">
+          <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-neutral-900 dark:text-neutral-50 leading-tight">
+            Simple, honest pricing.
           </h2>
-          <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
-            {t.pricingSubtitle}
+          <p className="mt-3.5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 font-normal leading-relaxed">
+            Start for free without a credit card. Upgrade when you need more volume.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {plans.map((pl, idx) => (
-            <Card
+        {/* 3 Tier Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+          {plans.map((p, idx) => (
+            <div
               key={idx}
-              className={`p-6 flex flex-col justify-between transition-all relative ${
-                pl.popular
-                  ? 'border-blue-600 dark:border-blue-500 shadow-elevated ring-2 ring-blue-500/20'
-                  : 'hover:border-slate-300 dark:hover:border-slate-700'
+              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all ${
+                p.popular
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950 shadow-md ring-1 ring-neutral-900/10 dark:ring-white/20'
+                  : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border border-neutral-200/80 dark:border-neutral-800/80'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">
-                    {pl.name}
-                  </h3>
-                  <Badge variant={pl.popular ? "info" : "default"}>{pl.badge}</Badge>
+                <div className="flex items-center justify-between">
+                  <span className="text-base font-medium">{p.name}</span>
+                  {p.popular && (
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-blue-500 text-white dark:bg-blue-600">
+                      Recommended
+                    </span>
+                  )}
                 </div>
 
-                <div className="my-5">
-                  <span className="text-4xl font-extrabold text-slate-950 dark:text-white font-sans">
-                    {pl.price}
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-4xl font-medium tracking-tight">{p.price}</span>
+                  <span className={`text-xs ${p.popular ? 'text-neutral-300 dark:text-neutral-600' : 'text-neutral-500'}`}>
+                    /{p.period}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 ms-1 font-mono">
-                    /{pl.period}
-                  </span>
                 </div>
 
-                <div className="py-2.5 border-t border-b border-slate-100 dark:border-slate-800 text-xs font-mono text-slate-600 dark:text-slate-400 space-y-1 mb-5">
-                  <div>• {pl.credits}</div>
-                  <div>• {pl.projects}</div>
-                  <div>• {pl.formats}</div>
-                </div>
+                <p className={`mt-3 text-xs leading-relaxed ${p.popular ? 'text-neutral-300 dark:text-neutral-600' : 'text-neutral-600 dark:text-neutral-400'}`}>
+                  {p.description}
+                </p>
 
-                <ul className="space-y-2.5 mb-6">
-                  {pl.features.map((ft, fIdx) => (
-                    <li key={fIdx} className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
-                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                      <span>{ft}</span>
-                    </li>
+                <div className={`mt-6 pt-6 border-t ${p.popular ? 'border-neutral-800 dark:border-neutral-200' : 'border-neutral-100 dark:border-neutral-800'} space-y-3`}>
+                  <div className={`text-xs font-semibold ${p.popular ? 'text-neutral-200 dark:text-neutral-800' : 'text-neutral-700 dark:text-neutral-300'}`}>
+                    {p.credits}
+                  </div>
+                  {p.features.map((feat, fIdx) => (
+                    <div key={fIdx} className="flex items-start gap-2.5 text-xs">
+                      <Check className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${p.popular ? 'text-blue-400 dark:text-blue-600' : 'text-neutral-500'}`} />
+                      <span className={p.popular ? 'text-neutral-300 dark:text-neutral-700' : 'text-neutral-600 dark:text-neutral-400'}>
+                        {feat}
+                      </span>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
 
-              <Link href="/workspace">
-                <Button
-                  variant={pl.popular ? "primary" : "outline"}
-                  className="w-full"
+              <div className="mt-8 pt-4">
+                <Link
+                  href="/workspace"
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium text-center flex items-center justify-center gap-1.5 transition-colors ${
+                    p.popular
+                      ? 'bg-white text-neutral-900 hover:bg-neutral-100 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800'
+                      : 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
+                  }`}
                 >
-                  {pl.cta}
-                </Button>
-              </Link>
-            </Card>
+                  <span>{p.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
           ))}
         </div>
+
       </div>
     </section>
   );

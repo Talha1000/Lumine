@@ -2,24 +2,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { SupportedLocale } from '../../i18n/translations';
-import { Globe, Sun, Moon, Laptop, ChevronDown, User, LogOut, Menu, ArrowLeft } from 'lucide-react';
-
-const LANGUAGE_LABELS: Record<SupportedLocale, { label: string; native: string }> = {
-  en: { label: "English", native: "English" },
-  zh: { label: "Chinese", native: "简体中文" },
-  es: { label: "Spanish", native: "Español" },
-  hi: { label: "Hindi", native: "हिन्दी" },
-  ar: { label: "Arabic", native: "العربية" },
-  fr: { label: "French", native: "Français" },
-  pt: { label: "Portuguese", native: "Português" },
-  bn: { label: "Bengali", native: "বাংলা" },
-  ja: { label: "Japanese", native: "日本語" },
-  de: { label: "German", native: "Deutsch" },
-};
+import { Sun, Moon, Laptop, Menu, ArrowLeft, LogOut, User } from 'lucide-react';
 
 interface WorkspaceHeaderProps {
   currentStudioName: string;
@@ -30,23 +15,22 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   currentStudioName,
   onMobileMenuToggle,
 }) => {
-  const { locale, setLocale, t } = useI18n();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { user, logout } = useAuth();
 
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const langRef = useRef<HTMLDivElement>(null);
   const themeRef = useRef<HTMLDivElement>(null);
+  const userRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (langRef.current && !langRef.current.contains(e.target as Node)) {
-        setLangMenuOpen(false);
-      }
       if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
         setThemeMenuOpen(false);
+      }
+      if (userRef.current && !userRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -54,125 +38,111 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   }, []);
 
   return (
-    <header className="h-16 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-20">
-      {/* Left: Mobile Toggle & Breadcrumb Studio Path */}
+    <header className="h-14 w-full border-b border-neutral-200/70 dark:border-neutral-800/70 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-20">
+      {/* Left: Mobile Drawer Trigger & Breadcrumb */}
       <div className="flex items-center gap-3">
         <button
           onClick={onMobileMenuToggle}
-          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-white sm:hidden"
+          className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white sm:hidden"
+          aria-label="Open sidebar"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2 text-xs font-medium">
+        <div className="flex items-center gap-2 text-xs">
           <Link
             href="/"
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
+            className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
-            <span className="hidden sm:inline">Lumine Portal</span>
+            Lumine
           </Link>
-          <span className="text-slate-300 dark:text-slate-700">/</span>
-          <span className="font-semibold text-slate-900 dark:text-white font-sans truncate">
+          <span className="text-neutral-300 dark:text-neutral-700">/</span>
+          <span className="font-medium text-neutral-900 dark:text-white truncate">
             {currentStudioName}
           </span>
         </div>
       </div>
 
-      {/* Right: Language, Theme, & User Controls */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Language Selector Dropdown */}
-        <div className="relative" ref={langRef}>
-          <button
-            onClick={() => setLangMenuOpen(!langMenuOpen)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 transition-colors"
-            title="Switch Language"
-          >
-            <Globe className="w-3.5 h-3.5 text-slate-500" />
-            <span className="font-mono uppercase">{locale}</span>
-            <ChevronDown className="w-3 h-3 opacity-60" />
-          </button>
-
-          {langMenuOpen && (
-            <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-elevated py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-              {(Object.keys(LANGUAGE_LABELS) as SupportedLocale[]).map((loc) => (
-                <button
-                  key={loc}
-                  onClick={() => {
-                    setLocale(loc);
-                    setLangMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-start transition-colors ${
-                    locale === loc
-                      ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-medium'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>{LANGUAGE_LABELS[loc].native}</span>
-                  <span className="font-mono text-[10px] text-slate-400 uppercase">{loc}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Theme Selector Toggle */}
+      {/* Right: Theme & Account */}
+      <div className="flex items-center gap-2">
+        {/* Theme Toggle */}
         <div className="relative" ref={themeRef}>
           <button
             onClick={() => setThemeMenuOpen(!themeMenuOpen)}
-            className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors"
-            title="Toggle Light/Dark Theme"
+            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+            title="Toggle theme"
+            aria-label="Toggle theme"
           >
-            {resolvedTheme === 'dark' ? <Moon className="w-4 h-4 text-blue-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+            {resolvedTheme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
 
           {themeMenuOpen && (
-            <div className="absolute right-0 mt-2 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-elevated py-1 z-50">
+            <div className="absolute right-0 mt-1.5 w-32 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 z-50 text-xs">
               <button
                 onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-start ${theme === 'light' ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                  theme === 'light' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                }`}
               >
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                <span>{t.themeLight}</span>
+                <Sun className="w-3.5 h-3.5" />
+                <span>Light</span>
               </button>
               <button
                 onClick={() => { setTheme('dark'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-start ${theme === 'dark' ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                  theme === 'dark' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                }`}
               >
-                <Moon className="w-3.5 h-3.5 text-blue-400" />
-                <span>{t.themeDark}</span>
+                <Moon className="w-3.5 h-3.5" />
+                <span>Dark</span>
               </button>
               <button
                 onClick={() => { setTheme('system'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-start ${theme === 'system' ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                  theme === 'system' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                }`}
               >
-                <Laptop className="w-3.5 h-3.5 opacity-60" />
-                <span>{t.themeSystem}</span>
+                <Laptop className="w-3.5 h-3.5" />
+                <span>System</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* User Profile */}
+        {/* User / Account Button */}
         {user ? (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300 hidden md:inline">
-              {user.full_name.split(' ')[0]}
-            </span>
+          <div className="relative" ref={userRef}>
             <button
-              onClick={logout}
-              className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-              title="Sign Out"
+              onClick={() => setUserMenuOpen(!userMenuOpen)}
+              className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors text-xs text-neutral-700 dark:text-neutral-300"
             >
-              <LogOut className="w-4 h-4" />
+              <div className="w-6 h-6 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 flex items-center justify-center font-medium text-[11px]">
+                {user.email ? user.email[0].toUpperCase() : 'U'}
+              </div>
             </button>
+
+            {userMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1.5 z-50 text-xs">
+                <div className="px-3 py-2 border-b border-neutral-100 dark:border-neutral-800">
+                  <div className="font-medium text-neutral-900 dark:text-white truncate">{user.full_name || 'Account'}</div>
+                  <div className="text-[11px] text-neutral-500 truncate">{user.email}</div>
+                </div>
+                <button
+                  onClick={() => { logout(); setUserMenuOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <Link
             href="/login"
-            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition-opacity"
           >
-            Sign In
+            Sign in
           </Link>
         )}
       </div>
