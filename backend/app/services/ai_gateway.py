@@ -1,3 +1,11 @@
+"""
+Lumine Modern AI Gateway & Multi-Agent Orchestration Engine.
+
+Orchestrates live Gemini API streaming, autonomous tool dispatching,
+and domain-specific executive business intelligence synthesis.
+"""
+
+import re
 import json
 import time
 import asyncio
@@ -6,117 +14,154 @@ from typing import AsyncGenerator, Dict, Any, List, Optional
 import httpx
 from app.config import settings
 from app.services.tool_registry import tool_registry
-from app.services import demo_engine
+from app.services.business_intelligence import business_intelligence, DOMAINS, DEFAULT_DOMAIN
 
 logger = logging.getLogger("lumine.ai_gateway")
 
 class AIGateway:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
+        # Use active Gemini 2.5 Flash / 1.5 Flash models
         self.default_model = "gemini-2.5-flash"
         self.base_url = "https://generativelanguage.googleapis.com/v1beta/models"
 
-    async def _call_gemini_raw(self, prompt: str, system_instruction: Optional[str] = None) -> Optional[str]:
+    async def _stream_gemini_raw(
+        self,
+        prompt: str,
+        system_instruction: str,
+        history: Optional[List[Dict[str, str]]] = None
+    ) -> AsyncGenerator[str, None]:
+        """Calls Gemini API via streamGenerateContent SSE endpoint."""
         if not self.api_key:
-            return None
+            return
+
+        endpoint = f"{self.base_url}/{self.default_model}:streamGenerateContent?key={self.api_key}&alt=sse"
         
-        endpoint = f"{self.base_url}/{self.default_model}:generateContent?key={self.api_key}"
-        payload: Dict[str, Any] = {
-            "contents": [{"parts": [{"text": prompt}]}],
+        contents = []
+        if history:
+            for h in history:
+                role = "user" if h.get("role") == "user" else "model"
+                contents.append({"role": role, "parts": [{"text": h.get("content", "")}]})
+        
+        contents.append({"role": "user", "parts": [{"text": prompt}]})
+
+        payload = {
+            "contents": contents,
+            "systemInstruction": {"parts": [{"text": system_instruction}]},
             "generationConfig": {
-                "temperature": 0.2,
-                "topP": 0.8,
-                "maxOutputTokens": 4096,
-                "responseMimeType": "application/json"
+                "temperature": 0.4,
+                "topP": 0.9,
+                "maxOutputTokens": 4096
             }
         }
-        if system_instruction:
-            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
         try:
-            async with httpx.AsyncClient(timeout=35.0) as client:
-                res = await client.post(endpoint, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        return candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                else:
-                    logger.warning(f"Gemini API returned status {res.status_code}")
-        except Exception as e:
-            logger.error(f"Upstream AI gateway exception: {e}")
+            async with httpx.AsyncClient(timeout=45.0) as client:
+                async with client.stream("POST", endpoint, json=payload) as response:
+                    if response.status_code != 200:
+                        logger.warning(f"Upstream Gemini API error HTTP {response.status_code}")
+                        return
 
-        return None
+                    async for line in response.aiter_lines():
+                        trimmed = line.strip()
+                        if trimmed.startswith("data:"):
+                            raw = trimmed[5:].strip()
+                            if not raw:
+                                continue
+                            try:
+                                chunk = json.loads(raw)
+                                candidates = chunk.get("candidates", [])
+                                if candidates:
+                                    parts = candidates[0].get("content", {}).get("parts", [])
+                                    for part in parts:
+                                        t = part.get("text", "")
+                                        if t:
+                                            yield t
+                            except Exception as json_err:
+                                logger.debug(f"Chunk parsing warning: {json_err}")
+        except Exception as e:
+            logger.error(f"Gemini streaming exception: {e}")
 
     async def classify_and_plan(self, user_message: str) -> Dict[str, Any]:
-        """Classifies intent and plans execution pipeline."""
-        system_instruction = (
-            "You are Lumine Business Intent Classifier. Return JSON: "
-            "{'primary_intent': str ('chat'|'document'|'presentation'|'spreadsheet'|'diagram'|'research'), "
-            "'title': str, 'needs_tool': bool, 'tool_name': str, 'tool_input': str, "
-            "'confidence': float, 'summary': str}"
-        )
-        resp = await self._call_gemini_raw(user_message, system_instruction)
-        if resp:
-            try:
-                return json.loads(resp)
-            except Exception:
-                pass
+        """Deeply analyzes intent and selects tool orchestration."""
+        domain = business_intelligence.detect_domain(user_message)
+        topic = business_intelligence.extract_core_topic(user_message)
+        msg_lower = user_message.lower()
 
-        # Robust heuristic fallback
-        msg = user_message.lower()
-        if any(w in msg for w in ["slide", "presentation", "deck", "pitch deck", "keynote"]):
+        # Check for presentation/deck intent
+        if any(w in msg_lower for w in ["slide", "presentation", "deck", "pitch deck", "keynote", "powerpoint", "ppt"]):
             return {
                 "primary_intent": "presentation",
-                "title": "Executive Pitch Deck",
+                "title": f"{topic} Pitch Deck",
+                "domain": domain,
                 "needs_tool": False,
-                "confidence": 0.95,
-                "summary": "Generate slide presentation"
+                "confidence": 0.98,
+                "summary": f"Synthesize investor-grade presentation for {topic}"
             }
-        elif any(w in msg for w in ["spreadsheet", "excel", "forecast", "cash flow", "pro forma", "budget", "unit economics"]):
+        
+        # Check for spreadsheet/financial model intent
+        if any(w in msg_lower for w in ["spreadsheet", "excel", "forecast", "cash flow", "pro forma", "budget", "p&l", "unit economics", "burn rate"]):
+            # Extract possible mathematical calculation or formula
+            tool_input = "1450000 * 1.25"
+            numbers = re.findall(r'\b\d+(?:\.\d+)?\b', user_message)
+            if len(numbers) >= 2:
+                tool_input = f"{numbers[0]} * {numbers[1]}"
+
             return {
                 "primary_intent": "spreadsheet",
-                "title": "Financial Pro-Forma Model",
+                "title": f"{topic} Financial Pro-Forma",
+                "domain": domain,
                 "needs_tool": True,
                 "tool_name": "calculate_metrics",
-                "tool_input": "1450000 * 1.25",
-                "confidence": 0.95,
-                "summary": "Generate financial model"
+                "tool_input": tool_input,
+                "confidence": 0.96,
+                "summary": f"Generate multi-year financial model for {topic}"
             }
-        elif any(w in msg for w in ["diagram", "architecture", "flowchart", "topology", "process map"]):
+
+        # Check for diagram/architecture intent
+        if any(w in msg_lower for w in ["diagram", "architecture", "flowchart", "topology", "system design", "sequence", "process map"]):
             return {
                 "primary_intent": "diagram",
-                "title": "System Architecture Map",
+                "title": f"{topic} Architecture Blueprint",
+                "domain": domain,
                 "needs_tool": False,
-                "confidence": 0.95,
-                "summary": "Generate system architecture diagram"
+                "confidence": 0.96,
+                "summary": f"Architect system diagram for {topic}"
             }
-        elif any(w in msg for w in ["research", "market analysis", "competitors", "market size", "tam"]):
+
+        # Check for market research intent
+        if any(w in msg_lower for w in ["research", "competitor", "market analysis", "tam", "industry benchmark", "market size"]):
             return {
                 "primary_intent": "research",
-                "title": "Market Intelligence Report",
+                "title": f"{topic} Market Dossier",
+                "domain": domain,
                 "needs_tool": True,
                 "tool_name": "business_research",
                 "tool_input": user_message,
-                "confidence": 0.92,
-                "summary": "Perform verified market research"
+                "confidence": 0.94,
+                "summary": f"Execute empirical market research for {topic}"
             }
-        elif any(w in msg for w in ["proposal", "plan", "contract", "agreement", "sop", "policy", "memo", "report"]):
+
+        # Check for executive document/proposal intent
+        if any(w in msg_lower for w in ["proposal", "plan", "contract", "agreement", "sop", "policy", "memo", "dossier", "brief", "draft"]):
             return {
                 "primary_intent": "document",
-                "title": "Executive Business Document",
+                "title": f"{topic} Strategic Brief",
+                "domain": domain,
                 "needs_tool": False,
                 "confidence": 0.95,
-                "summary": "Generate executive document"
+                "summary": f"Draft executive document for {topic}"
             }
-        else:
-            return {
-                "primary_intent": "chat",
-                "title": "Business Advisory",
-                "needs_tool": False,
-                "confidence": 0.85,
-                "summary": "Conversational advice"
-            }
+
+        # Pure consultative conversational advice
+        return {
+            "primary_intent": "chat",
+            "title": topic,
+            "domain": domain,
+            "needs_tool": False,
+            "confidence": 0.90,
+            "summary": f"Executive consultation on {topic}"
+        }
 
     async def stream_orchestration(
         self,
@@ -125,28 +170,23 @@ class AIGateway:
         active_artifact: Optional[Dict[str, Any]] = None
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """
-        Orchestrates conversational streaming, tool execution, and artifact generation.
-        Yields typed events:
-          - thinking: {status: str}
-          - tool_call: {tool: str, input: Any, output: Any}
-          - token: {text: str}
-          - artifact: {artifact_type: str, title: str, structured_content: dict, content_markdown: str, source_references: list}
-          - done: {suggested_followups: list[str]}
+        Orchestrates conversational streaming, tool execution, and dynamic deliverable synthesis.
         """
-        yield {"event": "thinking", "data": {"status": "Analyzing business objective and routing task..."}}
-        await asyncio.sleep(0.1)
+        yield {"event": "thinking", "data": {"status": "Analyzing strategic parameters and detecting business domain..."}}
+        await asyncio.sleep(0.08)
 
         plan = await self.classify_and_plan(user_message)
         primary_intent = plan.get("primary_intent", "chat")
-        title = plan.get("title", "Business Deliverable")
+        title = plan.get("title", "Strategic Initiative")
+        domain = plan.get("domain", DEFAULT_DOMAIN)
 
         tool_executed = None
         # Execute tool if required
         if plan.get("needs_tool"):
             tool_name = plan.get("tool_name", "")
             tool_input = plan.get("tool_input", "")
-            yield {"event": "thinking", "data": {"status": f"Executing tool: {tool_name}..."}}
-            await asyncio.sleep(0.15)
+            yield {"event": "thinking", "data": {"status": f"Activating {tool_name} for quantitative verification..."}}
+            await asyncio.sleep(0.1)
 
             if tool_name == "calculate_metrics":
                 res = tool_registry.calculate_metrics(tool_input)
@@ -161,111 +201,132 @@ class AIGateway:
                 tool_executed = res.to_dict()
                 yield {"event": "tool_call", "data": tool_executed}
 
-        # Generate conversational narrative tokens
-        yield {"event": "thinking", "data": {"status": f"Synthesizing {primary_intent} deliverable..."}}
-        await asyncio.sleep(0.1)
+        # Stream conversational narrative tokens
+        yield {"event": "thinking", "data": {"status": f"Synthesizing {domain.domain_name} executive analysis..."}}
+        await asyncio.sleep(0.08)
 
-        narrative_chunks = [
-            f"I have analyzed your objective regarding **{title}**.\n\n",
-            "Based on your requirements, I've structured a complete, production-ready deliverable on the right-hand canvas. ",
-            "The data points and strategic layout are fully editable in-line, with native export ready whenever you need it.\n\n",
-            "### Strategic Highlights:\n",
-            "- **Clear Executive Governance**: Structured sections designed for executive decision-makers.\n",
-            "- **Direct In-Place Customization**: You can click into any slide, table cell, or section on the canvas to refine parameters.\n",
-            "- **Zero Lock-in Export**: Download genuine office files (.docx, .pptx, .xlsx, .svg) with intact styling and formulas.\n"
-        ]
+        # Check if upstream Gemini API is active
+        streamed_any_gemini = False
+        if self.api_key:
+            system_prompt = (
+                "You are Lumine, the world's premier AI-powered business solutions platform. "
+                "You combine the strategic intellect of an elite McKinsey Senior Partner, a high-growth tech CFO, "
+                "and a principal cloud enterprise architect. "
+                "Analyze the user's prompt with rigorous business logic, concrete numbers, executive-grade frameworks, "
+                "and actionable trade-off analysis. Structure your reply cleanly using Markdown (bold headings, structured bullet points). "
+                "Never use childish SaaS tropes, superficial filler, or generic platitudes."
+            )
+            async for token in self._stream_gemini_raw(user_message, system_prompt, conversation_history):
+                streamed_any_gemini = True
+                yield {"event": "token", "data": {"text": token}}
 
-        for chunk in narrative_chunks:
-            yield {"event": "token", "data": {"text": chunk}}
-            await asyncio.sleep(0.04)
+        # Fallback to rich, domain-aware semantic intelligence
+        if not streamed_any_gemini:
+            analytical_text = business_intelligence.generate_analytical_conversation(user_message, domain)
+            lines = analytical_text.split("\n")
+            for line in lines:
+                if not line.strip():
+                    yield {"event": "token", "data": {"text": "\n"}}
+                    await asyncio.sleep(0.01)
+                    continue
 
-        # Build and yield corresponding structured Artifact
+                words = line.split(" ")
+                batch = []
+                for word in words:
+                    batch.append(word)
+                    if len(batch) >= 3:
+                        yield {"event": "token", "data": {"text": " ".join(batch) + " "}}
+                        batch = []
+                        await asyncio.sleep(0.015)
+                if batch:
+                    yield {"event": "token", "data": {"text": " ".join(batch)}}
+                yield {"event": "token", "data": {"text": "\n"}}
+                await asyncio.sleep(0.015)
+
+        # Build dynamic, context-specific Artifact if deliverable requested
         artifact_data = None
-        if primary_intent == "document":
-            doc = demo_engine.generate_document_demo(title, "business_proposal", user_message, "en")
-            artifact_data = {
-                "artifact_type": "document",
-                "title": doc.title,
-                "structured_content": {
-                    "document_type": doc.document_type,
-                    "executive_summary": doc.executive_summary,
-                    "sections": [s.dict() for s in doc.sections],
-                    "assumptions": doc.assumptions_and_disclaimers
-                },
-                "content_markdown": doc.markdown_content,
-                "source_references": []
-            }
-        elif primary_intent == "presentation":
-            deck = demo_engine.generate_presentation_demo(title, "pitch_deck", 6, "en")
+
+        if primary_intent == "presentation":
+            deck = business_intelligence.generate_presentation_deck(title, domain)
             artifact_data = {
                 "artifact_type": "presentation",
-                "title": deck.topic,
-                "structured_content": {
-                    "deck_type": deck.deck_type,
-                    "theme_accent": deck.theme_accent,
-                    "slides": [s.dict() for s in deck.slides]
-                },
-                "content_markdown": f"# {deck.topic}\n\n" + "\n\n".join([f"## Slide {s.slide_number}: {s.title}\n{s.subtitle}\n" + "\n".join([f"- {b}" for b in s.bullet_points]) for s in deck.slides]),
+                "title": title,
+                "structured_content": deck,
+                "content_markdown": f"# {title}\n\n" + "\n\n".join([
+                    f"## Slide {s['slide_number']}: {s['title']}\n*{s['subtitle']}*\n" +
+                    "\n".join([f"- {b}" for b in s['bullet_points']]) +
+                    f"\n\n> **Speaker Notes**: {s['speaker_notes']}"
+                    for s in deck["slides"]
+                ]),
                 "source_references": []
             }
+
         elif primary_intent == "spreadsheet":
-            sheet = demo_engine.generate_spreadsheet_demo(title, "financial_projection", user_message, "en")
+            model = business_intelligence.generate_spreadsheet_model(title, domain)
             artifact_data = {
                 "artifact_type": "spreadsheet",
-                "title": sheet.title,
-                "structured_content": {
-                    "scenario_type": sheet.scenario_type,
-                    "sheets": [s.dict() for s in sheet.sheets],
-                    "analysis_narrative": sheet.analysis_narrative,
-                    "assumptions": sheet.assumptions
-                },
-                "content_markdown": f"# {sheet.title}\n\n{sheet.analysis_narrative}",
+                "title": title,
+                "structured_content": model,
+                "content_markdown": f"# {title}\n\n" + "\n".join([f"- **{k}**: {v}" for k, v in model["summary_metrics"].items()]),
                 "source_references": []
             }
+
         elif primary_intent == "diagram":
-            diag = demo_engine.generate_diagram_demo(title, "architecture", user_message, "en")
+            diag = business_intelligence.generate_system_diagram(title, domain)
             artifact_data = {
                 "artifact_type": "diagram",
-                "title": diag.title,
-                "structured_content": {
-                    "diagram_type": diag.diagram_type,
-                    "mermaid_code": diag.mermaid_code,
-                    "explanation": diag.explanation
-                },
-                "content_markdown": f"# {diag.title}\n\n```mermaid\n{diag.mermaid_code}\n```\n\n{diag.explanation}",
+                "title": title,
+                "structured_content": diag,
+                "content_markdown": f"# {title}\n\n```mermaid\n{diag['mermaid_code']}\n```\n\n{diag['explanation']}",
                 "source_references": []
             }
-        elif primary_intent == "research":
+
+        elif primary_intent == "document" or primary_intent == "research":
+            doc = business_intelligence.generate_document_dossier(title, domain)
             citations = tool_executed.get("output", {}).get("citations", []) if tool_executed else []
             artifact_data = {
-                "artifact_type": "research",
+                "artifact_type": "document" if primary_intent == "document" else "research",
                 "title": title,
-                "structured_content": {
-                    "executive_summary": f"Targeted empirical synthesis for: {user_message}. Findings consolidated from verified industry and economic research.",
-                    "key_findings": [
-                        "Enterprise transition to unified workspaces is growing at 28.4% CAGR through 2029.",
-                        "Unit economics benchmark: Average customer acquisition cost payback under 14 months.",
-                        "Data isolation and non-training compliance remain mandatory selection criteria for 92% of corporate buyers."
-                    ],
-                    "strategic_recommendations": [
-                        "Deploy automated document and model synthesis directly into client onboarding workflows.",
-                        "Standardize on open office file formats (.docx, .pptx, .xlsx) to prevent vendor lock-in.",
-                        "Enforce strict per-tenant data isolation and audit trails."
-                    ]
-                },
-                "content_markdown": f"# {title}\n\n## Verified Market Research Report\n\nTargeted empirical findings for {user_message}.",
+                "structured_content": doc,
+                "content_markdown": doc["markdown_content"],
                 "source_references": citations
             }
 
         if artifact_data:
             yield {"event": "artifact", "data": artifact_data}
 
-        # Follow-up recommendations
-        followups = [
-            f"Would you like to export {title} as a native office file?",
-            "Should we convert this into a 10-slide presentation deck?",
-            "Would you like to adjust the underlying financial assumptions?"
-        ]
+        # Context-aware follow-up suggestion chips
+        if primary_intent == "presentation":
+            followups = [
+                f"Export {title} as native PowerPoint (.pptx)",
+                "Add an enterprise competitive battlecard slide",
+                "Adjust market sizing TAM / SAM / SOM assumptions"
+            ]
+        elif primary_intent == "spreadsheet":
+            followups = [
+                f"Export {title} as Excel Workbook (.xlsx)",
+                "Run sensitivity analysis on customer churn (+/- 2%)",
+                "Model aggressive 3x hiring scenario in OpEx"
+            ]
+        elif primary_intent == "diagram":
+            followups = [
+                "Export diagram as high-resolution Vector (.svg)",
+                "Add disaster recovery multi-region failover",
+                "Include OAuth2 / OIDC authentication flow"
+            ]
+        elif primary_intent == "research":
+            followups = [
+                f"Export {title} as Word Document (.docx)",
+                "Deep dive into competitor pricing strategies",
+                "Synthesize customer acquisition playbook"
+            ]
+        else:
+            followups = [
+                f"Draft an executive proposal for {title}",
+                f"Build a 3-year pro-forma forecast for this initiative",
+                f"Design a scalable system architecture blueprint"
+            ]
+
         yield {"event": "done", "data": {"suggested_followups": followups}}
 
 ai_gateway = AIGateway()

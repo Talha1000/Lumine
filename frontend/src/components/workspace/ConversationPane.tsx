@@ -92,6 +92,13 @@ const renderFormattedMessage = (content: string) => {
           return <div key={idx} className="h-1" />;
         }
 
+        if (trimmed.startsWith('#### ')) {
+          return (
+            <h5 key={idx} className="text-xs sm:text-sm font-semibold text-neutral-800 dark:text-neutral-200 mt-2 mb-0.5">
+              {parseInline(trimmed.slice(5))}
+            </h5>
+          );
+        }
         if (trimmed.startsWith('### ')) {
           return (
             <h4 key={idx} className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-white mt-2 mb-0.5">

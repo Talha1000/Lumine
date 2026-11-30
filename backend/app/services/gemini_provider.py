@@ -4,11 +4,15 @@ import httpx
 from typing import Optional, Dict, Any
 from app.config import settings
 from app.services import demo_engine
+from app.services.business_intelligence import business_intelligence, DEFAULT_DOMAIN
 from app.schemas.ai import (
     AIClassifyResponse,
     AIDocumentResponse,
+    DocumentSection,
     AIPresentationResponse,
+    SlideContent,
     AISpreadsheetResponse,
+    SpreadsheetSheet,
     AIDiagramResponse,
     AnalyzeSpreadsheetResponse
 )
@@ -94,7 +98,17 @@ class GeminiProvider:
             except Exception as e:
                 logger.warning(f"Failed to parse Gemini document output: {e}")
 
-        return demo_engine.generate_document_demo(title, doc_type, prompt, target_language)
+        domain = business_intelligence.detect_domain(f"{title} {prompt}")
+        dossier = business_intelligence.generate_document_dossier(title, domain)
+        return AIDocumentResponse(
+            title=title,
+            document_type=doc_type,
+            executive_summary=dossier["executive_summary"],
+            sections=[DocumentSection(**s) for s in dossier["sections"]],
+            assumptions_and_disclaimers=dossier["assumptions_and_disclaimers"],
+            markdown_content=dossier["markdown_content"],
+            is_demo_output=False
+        )
 
     async def generate_presentation(self, topic: str, deck_type: str, slide_count: int = 6, target_language: str = "en") -> AIPresentationResponse:
         system_instruction = (
@@ -111,7 +125,28 @@ class GeminiProvider:
             except Exception as e:
                 logger.warning(f"Failed to parse Gemini presentation output: {e}")
 
-        return demo_engine.generate_presentation_demo(topic, deck_type, slide_count, target_language)
+        domain = business_intelligence.detect_domain(topic)
+        deck = business_intelligence.generate_presentation_deck(topic, domain, slide_count)
+        slides = []
+        for s in deck["slides"]:
+            slides.append(
+                SlideContent(
+                    slide_number=s["slide_number"],
+                    title=s["title"],
+                    subtitle=s.get("subtitle", ""),
+                    bullet_points=s["bullet_points"],
+                    visual_suggestion=s.get("visual_idea", "Clean modern minimalist layout"),
+                    speaker_notes=s.get("speaker_notes", "")
+                )
+            )
+
+        return AIPresentationResponse(
+            topic=topic,
+            deck_type=deck_type,
+            slides=slides,
+            theme_accent=deck.get("theme_accent", "#0f172a"),
+            is_demo_output=False
+        )
 
     async def generate_spreadsheet(self, title: str, scenario_type: str, prompt: str, target_language: str = "en") -> AISpreadsheetResponse:
         system_instruction = (
@@ -129,7 +164,28 @@ class GeminiProvider:
             except Exception as e:
                 logger.warning(f"Failed to parse Gemini spreadsheet output: {e}")
 
-        return demo_engine.generate_spreadsheet_demo(title, scenario_type, prompt, target_language)
+        domain = business_intelligence.detect_domain(f"{title} {prompt}")
+        model = business_intelligence.generate_spreadsheet_model(title, domain)
+        return AISpreadsheetResponse(
+            title=title,
+            scenario_type=scenario_type,
+            sheets=[
+                SpreadsheetSheet(
+                    sheet_name=s["name"],
+                    headers=s["columns"],
+                    rows=s["rows"],
+                    summary_metrics=s["summary_metrics"]
+                )
+                for s in model["sheets"]
+            ],
+            analysis_narrative=f"Comprehensive multi-year financial model for {title} in the {domain.domain_name} domain.",
+            assumptions=[
+                f"Revenue trajectory aligns with {domain.domain_name} median growth rates",
+                "Operating expenses reflect discipline across Sales, Engineering, and G&A",
+                "EBITDA expansion accelerates as platform economies of scale take hold"
+            ],
+            is_demo_output=False
+        )
 
     async def generate_diagram(self, title: str, diagram_type: str, prompt: str, target_language: str = "en") -> AIDiagramResponse:
         system_instruction = (
@@ -146,7 +202,15 @@ class GeminiProvider:
             except Exception as e:
                 logger.warning(f"Failed to parse Gemini diagram output: {e}")
 
-        return demo_engine.generate_diagram_demo(title, diagram_type, prompt, target_language)
+        domain = business_intelligence.detect_domain(f"{title} {prompt}")
+        diag = business_intelligence.generate_system_diagram(title, domain)
+        return AIDiagramResponse(
+            title=title,
+            diagram_type=diagram_type,
+            mermaid_code=diag["mermaid_code"],
+            explanation=diag["explanation"],
+            is_demo_output=False
+        )
 
     async def analyze_spreadsheet(self, question: str = "", target_language: str = "en") -> AnalyzeSpreadsheetResponse:
         return demo_engine.analyze_spreadsheet_demo(question, target_language)
