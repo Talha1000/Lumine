@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../lib/api';
 import { FolderPlus, Folder, FileText, Trash2, ArrowRight } from 'lucide-react';
 
 interface ProjectItem {
@@ -42,10 +43,7 @@ export const ProjectManager: React.FC<{
   // Fetch workspaces
   useEffect(() => {
     if (!token) return;
-    fetch('/api/v1/workspaces', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then((res) => res.json())
+    api.get<WorkspaceItem[]>('/api/v1/workspaces')
       .then((data) => {
         if (data && data.length > 0) {
           setWorkspaces(data);
@@ -58,10 +56,7 @@ export const ProjectManager: React.FC<{
   // Fetch projects for active workspace
   const loadProjects = () => {
     if (!token || !activeWorkspaceId) return;
-    fetch(`/api/v1/projects?workspace_id=${activeWorkspaceId}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then((res) => res.json())
+    api.get<ProjectItem[]>(`/api/v1/projects?workspace_id=${activeWorkspaceId}`)
       .then((data) => {
         if (Array.isArray(data)) {
           setProjects(data);
@@ -80,29 +75,17 @@ export const ProjectManager: React.FC<{
     setIsCreating(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/v1/projects', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          workspace_id: activeWorkspaceId,
-          name: newProjectName,
-          description: newProjectDesc,
-          category: newProjectCat
-        })
+      await api.post('/api/v1/projects', {
+        workspace_id: activeWorkspaceId,
+        name: newProjectName,
+        description: newProjectDesc,
+        category: newProjectCat
       });
-      if (res.ok) {
-        setNewProjectName('');
-        setNewProjectDesc('');
-        loadProjects();
-      } else {
-        const err = await res.json();
-        setErrorMsg(err.detail || 'Failed to create project.');
-      }
-    } catch {
-      setErrorMsg('Network error.');
+      setNewProjectName('');
+      setNewProjectDesc('');
+      loadProjects();
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to create project.');
     } finally {
       setIsCreating(false);
     }
@@ -111,10 +94,7 @@ export const ProjectManager: React.FC<{
   const handleDeleteProject = async (projId: string) => {
     if (!token || !confirm("Are you sure you want to delete this project and all its generated documents?")) return;
     try {
-      await fetch(`/api/v1/projects/${projId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.delete(`/api/v1/projects/${projId}`);
       loadProjects();
     } catch (err) {
       console.error(err);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { api } from '../../lib/api';
 import {
   Presentation,
   Download,
@@ -46,22 +47,15 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
   const handleGenerate = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/v1/ai/generate/presentation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          topic,
-          deck_type: deckType,
-          slide_count: slideCount,
-          target_language: 'en',
-        }),
+      const data = await api.post<DeckData>('/api/v1/ai/generate/presentation', {
+        project_id: projectId,
+        topic,
+        deck_type: deckType,
+        slide_count: slideCount,
+        target_language: 'en',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(data);
-        setActiveSlideIndex(0);
-      }
+      setResult(data);
+      setActiveSlideIndex(0);
     } catch (err) {
       console.error(err);
     } finally {
@@ -82,20 +76,13 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
     if (!result) return;
     setIsExportingPptx(true);
     try {
-      const res = await fetch('/api/v1/export/pptx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title: result.topic,
-          slides: result.slides,
-          theme: slideTheme,
-        }),
+      const data = await api.post<any>('/api/v1/export/pptx', {
+        project_id: projectId,
+        title: result.topic,
+        slides: result.slides,
+        theme: slideTheme,
       });
-      if (res.ok) {
-        const data = await res.json();
-        triggerDownload(data.download_url, data.file_name);
-      }
+      triggerDownload(data.download_url, data.file_name);
     } catch (err) {
       console.error(err);
     } finally {

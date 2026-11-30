@@ -35,3 +35,35 @@ async def test_chat_stream_endpoint():
         assert res.status_code == 200
         # Verify it returns text/event-stream
         assert "text/event-stream" in res.headers["content-type"]
+
+@pytest.mark.asyncio
+async def test_pandas_data_engine():
+    from app.services.data_analysis import data_engine
+    csv_sample = """Product,Region,Sales,Quantity
+Widget A,North,1500,10
+Widget B,South,3200,20
+Widget A,South,1200,8
+Widget C,North,9800,50
+Widget B,North,2900,18
+"""
+    result = data_engine.analyze_csv(csv_sample)
+    assert result.row_count == 5
+    assert result.column_count == 4
+    assert "Sales" in result.columns
+    assert any("Sales" in insight for insight in result.summary_insights)
+    assert len(result.chart_suggestions) > 0
+    assert result.is_demo_output is False
+
+@pytest.mark.asyncio
+async def test_analyze_spreadsheet_api():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        payload = {
+            "csv_raw_text": "Dept,Budget,Actual\nSales,100000,95000\nEng,200000,210000\nMarketing,50000,48000"
+        }
+        res = await client.post("/api/v1/ai/analyze/spreadsheet", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["row_count"] == 3
+        assert data["column_count"] == 3
+        assert len(data["summary_insights"]) >= 1
+        assert len(data["recommended_actions"]) >= 1

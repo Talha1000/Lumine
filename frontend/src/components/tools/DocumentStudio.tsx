@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { api } from '../../lib/api';
 import {
   FileText,
   Download,
@@ -41,21 +42,14 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
   const handleGenerate = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/v1/ai/generate/document', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title,
-          document_type: docType,
-          prompt,
-          target_language: 'en',
-        }),
+      const data = await api.post<DocumentData>('/api/v1/ai/generate/document', {
+        project_id: projectId,
+        title,
+        document_type: docType,
+        prompt,
+        target_language: 'en',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(data);
-      }
+      setResult(data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -76,20 +70,13 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
     if (!result) return;
     setIsExportingDocx(true);
     try {
-      const res = await fetch('/api/v1/export/docx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title: result.title,
-          sections: result.sections,
-          disclaimer: result.assumptions_and_disclaimers,
-        }),
+      const data = await api.post<any>('/api/v1/export/docx', {
+        project_id: projectId,
+        title: result.title,
+        sections: result.sections,
+        disclaimer: result.assumptions_and_disclaimers,
       });
-      if (res.ok) {
-        const data = await res.json();
-        triggerDownload(data.download_url, data.file_name);
-      }
+      triggerDownload(data.download_url, data.file_name);
     } catch (err) {
       console.error(err);
     } finally {
@@ -101,19 +88,12 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
     if (!result) return;
     setIsExportingPdf(true);
     try {
-      const res = await fetch('/api/v1/export/pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title: result.title,
-          markdown_content: result.markdown_content,
-        }),
+      const data = await api.post<any>('/api/v1/export/pdf', {
+        project_id: projectId,
+        title: result.title,
+        markdown_content: result.markdown_content,
       });
-      if (res.ok) {
-        const data = await res.json();
-        triggerDownload(data.download_url, data.file_name);
-      }
+      triggerDownload(data.download_url, data.file_name);
     } catch (err) {
       console.error(err);
     } finally {

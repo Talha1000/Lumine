@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { api } from '../../lib/api';
+import { MermaidViewer } from '../ui/MermaidViewer';
 import {
   FileText,
   Presentation,
@@ -113,11 +115,8 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
     if (!currentArtifact?.id) return;
     setIsLoadingVersions(true);
     try {
-      const res = await fetch(`/api/v1/artifacts/${currentArtifact.id}/versions`);
-      if (res.ok) {
-        const data = await res.json();
-        setVersions(data);
-      }
+      const data = await api.get<ArtifactVersionItem[]>(`/api/v1/artifacts/${currentArtifact.id}/versions`);
+      setVersions(data);
     } catch (err) {
       console.error('Failed to fetch versions:', err);
     } finally {
@@ -129,17 +128,12 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
     if (!currentArtifact?.id) return;
     setIsLoadingVersions(true);
     try {
-      const res = await fetch(`/api/v1/artifacts/${currentArtifact.id}/revert/${targetVersion}`, {
-        method: 'POST'
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setCurrentArtifact(updated);
-        setEditedMarkdown(updated.content_markdown || '');
-        setEditedTitle(updated.title || '');
-        setShowHistory(false);
-        if (onUpdateArtifact) onUpdateArtifact(updated);
-      }
+      const updated = await api.post<ArtifactData>(`/api/v1/artifacts/${currentArtifact.id}/revert/${targetVersion}`);
+      setCurrentArtifact(updated);
+      setEditedMarkdown(updated.content_markdown || '');
+      setEditedTitle(updated.title || '');
+      setShowHistory(false);
+      if (onUpdateArtifact) onUpdateArtifact(updated);
     } catch (err) {
       console.error('Revert failed:', err);
     } finally {
@@ -151,22 +145,31 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
     if (!currentArtifact?.id) return;
     setIsSaving(true);
     try {
-      const res = await fetch(`/api/v1/artifacts/${currentArtifact.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: editedTitle,
-          content_markdown: editedMarkdown,
-          change_summary: `Direct user edit in canvas`
-        })
+      const updatedStructuredContent = { ...(currentArtifact.structured_content || {}) };
+      if (currentArtifact.artifact_type === 'diagram') {
+        updatedStructuredContent.mermaid_code = editedMarkdown;
+      } else if (currentArtifact.artifact_type === 'document' || currentArtifact.artifact_type === 'research') {
+        const sections = editedMarkdown.split(/^##\s+/m).filter(Boolean).map((block, idx) => {
+          const lines = block.trim().split('\n');
+          const heading = lines[0] || `Section ${idx + 1}`;
+          const content = lines.slice(1).join('\n').trim();
+          return { heading, content, key_points: [] };
+        });
+        if (sections.length > 0) {
+          updatedStructuredContent.sections = sections;
+        }
+      }
+
+      const updated = await api.put<ArtifactData>(`/api/v1/artifacts/${currentArtifact.id}`, {
+        title: editedTitle,
+        content_markdown: editedMarkdown,
+        structured_content: updatedStructuredContent,
+        change_summary: `Direct user edit in canvas`
       });
 
-      if (res.ok) {
-        const updated = await res.json();
-        setCurrentArtifact(updated);
-        setIsEditing(false);
-        if (onUpdateArtifact) onUpdateArtifact(updated);
-      }
+      setCurrentArtifact(updated);
+      setIsEditing(false);
+      if (onUpdateArtifact) onUpdateArtifact(updated);
     } catch (err) {
       console.error('Failed to save edits:', err);
     } finally {
@@ -187,11 +190,21 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
     if (!currentArtifact) return;
 
     if (format === 'svg') {
+      const svgElem = document.querySelector('#artifact-diagram-canvas svg') || document.querySelector('.mermaid-container svg');
+      if (svgElem) {
+        const svgData = new XMLSerializer().serializeToString(svgElem);
+        const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `${currentArtifact.title.toLowerCase().replace(/\s+/g, '_')}.svg`);
+        return;
+      }
       const svgCode = currentArtifact.structured_content?.svg_code;
-      if (!svgCode) return;
-      const blob = new Blob([svgCode], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      triggerDownload(url, `${currentArtifact.title.toLowerCase().replace(/\s+/g, '_')}.svg`);
+      if (svgCode) {
+        const blob = new Blob([svgCode], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `${currentArtifact.title.toLowerCase().replace(/\s+/g, '_')}.svg`);
+        return;
+      }
       return;
     }
 
@@ -242,17 +255,9 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
         };
       }
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.download_url) {
-          triggerDownload(data.download_url, data.file_name);
-        }
+      const data = await api.post<any>(endpoint, body);
+      if (data && data.download_url) {
+        triggerDownload(data.download_url, data.file_name);
       }
     } catch (err) {
       console.error(`Export ${format} error:`, err);
@@ -545,6 +550,16 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
 
   const renderDiagram = () => {
     const sc = currentArtifact.structured_content;
+    const mermaidCode = sc?.mermaid_code || (
+      currentArtifact.content_markdown && 
+      (currentArtifact.content_markdown.includes('graph') || 
+       currentArtifact.content_markdown.includes('flowchart') || 
+       currentArtifact.content_markdown.includes('sequenceDiagram') ||
+       currentArtifact.content_markdown.includes('stateDiagram') ||
+       currentArtifact.content_markdown.includes('classDiagram'))
+        ? currentArtifact.content_markdown
+        : null
+    );
     const svgCode = sc?.svg_code;
 
     return (
@@ -582,9 +597,19 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
           </span>
         </div>
 
-        {/* Diagram SVG Stage */}
-        <div className="flex-1 min-h-[400px] bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-6 flex items-center justify-center overflow-auto shadow-xs">
-          {svgCode ? (
+        {/* Diagram Stage */}
+        <div 
+          id="artifact-diagram-canvas"
+          className="flex-1 min-h-[400px] bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-6 flex items-center justify-center overflow-auto shadow-xs"
+        >
+          {mermaidCode ? (
+            <div
+              style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center' }}
+              className="transition-transform duration-150 w-full flex justify-center"
+            >
+              <MermaidViewer code={mermaidCode} className="w-full max-w-3xl" />
+            </div>
+          ) : svgCode ? (
             <div
               style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center' }}
               className="transition-transform duration-150"
@@ -592,7 +617,7 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
             />
           ) : (
             <div className="text-xs text-neutral-400">
-              No SVG diagram code available.
+              No diagram definition available.
             </div>
           )}
         </div>

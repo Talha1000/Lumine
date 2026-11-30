@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { api } from '../../lib/api';
+import { MermaidViewer } from '../ui/MermaidViewer';
 import {
   GitBranch,
   Download,
@@ -29,29 +31,25 @@ export const DiagramStudio: React.FC<{ projectId?: string }> = ({ projectId }) =
   const [prompt, setPrompt] = useState('Complete architecture separating client layer, API gateway, AI provider abstraction, and document synthesis.');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<DiagramData | null>(null);
+  const [editableCode, setEditableCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<'visual' | 'code'>('visual');
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [renderedSvg, setRenderedSvg] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/v1/ai/generate/diagram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title,
-          diagram_type: diagramType,
-          prompt,
-          target_language: 'en',
-        }),
+      const data = await api.post<DiagramData>('/api/v1/ai/generate/diagram', {
+        project_id: projectId,
+        title,
+        diagram_type: diagramType,
+        prompt,
+        target_language: 'en',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(data);
-        setViewMode('visual');
-      }
+      setResult(data);
+      setEditableCode(data.mermaid_code);
+      setViewMode('visual');
     } catch (err) {
       console.error(err);
     } finally {
@@ -60,19 +58,33 @@ export const DiagramStudio: React.FC<{ projectId?: string }> = ({ projectId }) =
   };
 
   const handleCopyCode = () => {
-    if (!result) return;
-    navigator.clipboard.writeText(result.mermaid_code);
+    const codeToCopy = editableCode || result?.mermaid_code || '';
+    if (!codeToCopy) return;
+    navigator.clipboard.writeText(codeToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownloadSource = () => {
-    if (!result) return;
-    const blob = new Blob([result.mermaid_code], { type: 'text/plain;charset=utf-8' });
+    const codeToDownload = editableCode || result?.mermaid_code || '';
+    if (!codeToDownload || !result) return;
+    const blob = new Blob([codeToDownload], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = `${result.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.mmd`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadSvg = () => {
+    if (!renderedSvg || !result) return;
+    const blob = new Blob([renderedSvg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${result.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.svg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -212,6 +224,15 @@ export const DiagramStudio: React.FC<{ projectId?: string }> = ({ projectId }) =
               </button>
 
               <button
+                onClick={handleDownloadSvg}
+                disabled={!renderedSvg}
+                className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 transition-colors flex items-center gap-1.5 disabled:opacity-40"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export SVG</span>
+              </button>
+
+              <button
                 onClick={handleDownloadSource}
                 className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5"
               >
@@ -254,70 +275,28 @@ export const DiagramStudio: React.FC<{ projectId?: string }> = ({ projectId }) =
                 </button>
               </div>
 
-              {/* Graphical Vector SVG Flow Canvas */}
-              <div
-                className="p-8 sm:p-12 overflow-x-auto min-h-[380px] flex items-center justify-center transition-transform duration-200"
-                style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top center' }}
-              >
-                <svg
-                  viewBox="0 0 900 340"
-                  className="w-full max-w-[850px] h-auto select-none"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <defs>
-                    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1.5 L 8 5 L 0 8.5 z" className="fill-neutral-400 dark:fill-neutral-600" />
-                    </marker>
-                  </defs>
-
-                  {/* Flow Paths */}
-                  <path d="M 230 170 C 270 170, 270 110, 310 110" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1.5" markerEnd="url(#arrow)" />
-                  <path d="M 230 170 C 270 170, 270 230, 310 230" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1.5" markerEnd="url(#arrow)" />
-                  <path d="M 520 110 C 560 110, 560 170, 600 170" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1.5" markerEnd="url(#arrow)" />
-                  <path d="M 520 230 C 560 230, 560 170, 600 170" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1.5" markerEnd="url(#arrow)" />
-
-                  {/* Node 1: Client & User Entry */}
-                  <g transform="translate(40, 120)">
-                    <rect width="190" height="100" rx="16" className="fill-white dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800" strokeWidth="1" />
-                    <circle cx="32" cy="50" r="14" className="fill-neutral-100 dark:fill-neutral-800" />
-                    <text x="32" y="54" textAnchor="middle" className="fill-neutral-900 dark:fill-white text-[12px] font-bold">1</text>
-                    <text x="60" y="44" className="fill-neutral-900 dark:fill-white text-[13px] font-medium">Client Access</text>
-                    <text x="60" y="62" className="fill-neutral-500 text-[11px]">Web App & REST API</text>
-                  </g>
-
-                  {/* Node 2: Lumine Gateway & Router */}
-                  <g transform="translate(310, 60)">
-                    <rect width="210" height="100" rx="16" className="fill-white dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800" strokeWidth="1" />
-                    <circle cx="32" cy="50" r="14" className="fill-neutral-100 dark:fill-neutral-800" />
-                    <text x="32" y="54" textAnchor="middle" className="fill-neutral-900 dark:fill-white text-[12px] font-bold">2</text>
-                    <text x="60" y="44" className="fill-neutral-900 dark:fill-white text-[13px] font-medium">Orchestration Gateway</text>
-                    <text x="60" y="62" className="fill-neutral-500 text-[11px]">Intent Router & Auth</text>
-                  </g>
-
-                  {/* Node 3: Synthesis Pipeline */}
-                  <g transform="translate(310, 180)">
-                    <rect width="210" height="100" rx="16" className="fill-white dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800" strokeWidth="1" />
-                    <circle cx="32" cy="50" r="14" className="fill-neutral-100 dark:fill-neutral-800" />
-                    <text x="32" y="54" textAnchor="middle" className="fill-neutral-900 dark:fill-white text-[12px] font-bold">3</text>
-                    <text x="60" y="44" className="fill-neutral-900 dark:fill-white text-[13px] font-medium">Synthesis Engine</text>
-                    <text x="60" y="62" className="fill-neutral-500 text-[11px]">DOCX, PPTX, XLSX</text>
-                  </g>
-
-                  {/* Node 4: Persistence Vault */}
-                  <g transform="translate(600, 120)">
-                    <rect width="210" height="100" rx="16" className="fill-neutral-900 dark:fill-neutral-100" />
-                    <circle cx="32" cy="50" r="14" className="fill-neutral-800 dark:fill-neutral-200" />
-                    <text x="32" y="54" textAnchor="middle" className="fill-white dark:fill-neutral-900 text-[12px] font-bold">4</text>
-                    <text x="60" y="44" className="fill-white dark:fill-neutral-900 text-[13px] font-medium">Persistence Vault</text>
-                    <text x="60" y="62" className="fill-neutral-400 dark:fill-neutral-600 text-[11px]">Storage & Deliverables</text>
-                  </g>
-                </svg>
+              {/* Dynamic Vector Mermaid Canvas */}
+              <div className="p-6 sm:p-10 overflow-x-auto min-h-[380px] flex items-center justify-center bg-white dark:bg-neutral-900 rounded-xl">
+                <MermaidViewer
+                  code={editableCode || result.mermaid_code}
+                  zoomLevel={zoomLevel}
+                  onSvgRendered={(svg) => setRenderedSvg(svg)}
+                />
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 p-5 overflow-x-auto text-xs font-mono text-neutral-300">
-              <pre>{result.mermaid_code}</pre>
+            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 p-4 space-y-2">
+              <div className="flex justify-between items-center pb-2 border-b border-neutral-800 text-[11px] text-neutral-400 font-mono">
+                <span>Mermaid AST Source (Live Editable)</span>
+                <span>Edits update Visual View in real time</span>
+              </div>
+              <textarea
+                value={editableCode}
+                onChange={(e) => setEditableCode(e.target.value)}
+                rows={14}
+                className="w-full bg-transparent font-mono text-xs text-neutral-200 focus:outline-none resize-y leading-relaxed"
+                placeholder="graph TD..."
+              />
             </div>
           )}
 

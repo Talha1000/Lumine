@@ -212,7 +212,8 @@ class GeminiProvider:
             is_demo_output=False
         )
 
-    async def analyze_spreadsheet(self, question: str = "", target_language: str = "en") -> AnalyzeSpreadsheetResponse:
-        return demo_engine.analyze_spreadsheet_demo(question, target_language)
+    async def analyze_spreadsheet(self, csv_text: Optional[str] = None, question: str = "", target_language: str = "en") -> AnalyzeSpreadsheetResponse:
+        from app.services.data_analysis import data_engine
+        return data_engine.analyze_csv(csv_text=csv_text, question=question, target_language=target_language)
 
 ai_provider = GeminiProvider()

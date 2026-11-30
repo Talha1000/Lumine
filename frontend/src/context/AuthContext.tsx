@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { api, setAuthToken } from '../lib/api';
 
 export interface UserProfile {
   id: string;
@@ -55,65 +56,62 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [subscription, setSubscription] = useState<UserSubscriptionInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchProfile = async (jwtToken: string) => {
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    setSubscription(null);
+    setAuthToken(null);
+  }, []);
+
+  const fetchSubscription = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/auth/me', {
-        headers: { Authorization: `Bearer ${jwtToken}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-        await fetchSubscription(jwtToken);
-      } else {
-        logout();
-      }
+      const subData = await api.get<UserSubscriptionInfo>('/api/v1/billing/subscription');
+      setSubscription(subData);
+    } catch {
+      // Ignore background error
+    }
+  }, []);
+
+  const fetchProfile = useCallback(async () => {
+    try {
+      const data = await api.get<UserProfile>('/api/v1/auth/me');
+      setUser(data);
+      await fetchSubscription();
     } catch {
       logout();
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fetchSubscription = async (jwtToken: string) => {
-    try {
-      const res = await fetch('/api/v1/billing/subscription', {
-        headers: { Authorization: `Bearer ${jwtToken}` }
-      });
-      if (res.ok) {
-        const subData = await res.json();
-        setSubscription(subData);
-      }
-    } catch {
-      // Ignore background error
-    }
-  };
+  }, [fetchSubscription, logout]);
 
   useEffect(() => {
     const savedToken = localStorage.getItem('lumine_jwt');
     if (savedToken) {
       setToken(savedToken);
-      fetchProfile(savedToken);
+      fetchProfile();
     } else {
       setIsLoading(false);
     }
-  }, []);
+
+    const handleSessionExpired = () => {
+      logout();
+    };
+
+    window.addEventListener('lumine:session_expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('lumine:session_expired', handleSessionExpired);
+    };
+  }, [fetchProfile, logout]);
 
   const login = async (jwtToken: string) => {
     setToken(jwtToken);
-    localStorage.setItem('lumine_jwt', jwtToken);
-    await fetchProfile(jwtToken);
-  };
-
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    setSubscription(null);
-    localStorage.removeItem('lumine_jwt');
+    setAuthToken(jwtToken);
+    await fetchProfile();
   };
 
   const refreshSubscription = async () => {
     if (token) {
-      await fetchSubscription(token);
+      await fetchSubscription();
     }
   };
 

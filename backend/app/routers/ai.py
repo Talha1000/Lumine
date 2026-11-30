@@ -281,7 +281,19 @@ async def analyze_spreadsheet(
     if current_user:
         await check_user_entitlement(current_user.id, action_type="spreadsheet_analysis", cost_credits=credit_cost, db=db)
 
-    result = await ai_provider.analyze_spreadsheet(
+    # Decode CSV from raw text or base64
+    import base64
+    from app.services.data_analysis import data_engine
+
+    csv_text = payload.csv_raw_text
+    if not csv_text and payload.file_content_base64:
+        try:
+            csv_text = base64.b64decode(payload.file_content_base64).decode("utf-8", errors="replace")
+        except Exception:
+            csv_text = None
+
+    result = data_engine.analyze_csv(
+        csv_text=csv_text,
         question=payload.question or "",
         target_language=payload.target_language
     )

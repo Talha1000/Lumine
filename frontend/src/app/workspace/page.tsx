@@ -14,6 +14,7 @@ import { SpreadsheetAnalyzer } from '../../components/tools/SpreadsheetAnalyzer'
 import { BillingDashboard } from '../../components/workspace/BillingDashboard';
 import { ProjectManager } from '../../components/workspace/ProjectManager';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../lib/api';
 
 const TAB_TITLES: Record<WorkspaceTabId, string> = {
   launcher: "AI Workspace",
@@ -53,12 +54,9 @@ function WorkspaceContent() {
 
   const handleSelectArtifact = async (artifactId: string) => {
     try {
-      const res = await fetch(`/api/v1/artifacts/${artifactId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setActiveArtifact(data);
-        setIsCanvasVisible(true);
-      }
+      const data = await api.get<ArtifactData>(`/api/v1/artifacts/${artifactId}`);
+      setActiveArtifact(data);
+      setIsCanvasVisible(true);
     } catch (err) {
       console.error('Failed to load artifact:', err);
     }

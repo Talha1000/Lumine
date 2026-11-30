@@ -129,7 +129,10 @@ class ToolRegistry:
                 "url": f"https://www.sec.gov/edgar/searchedgar/companysearch?q={encoded_q}",
                 "source": "U.S. Securities and Exchange Commission (SEC EDGAR)",
                 "domain": "sec.gov",
-                "verified": True,
+                "source_type": "public_regulatory_filing_index",
+                "verified": False,
+                "retrieval_status": "curated_benchmark_index",
+                "publication_period": "2024–2026 Disclosures",
                 "snippet": f"Public market filings, 10-K/10-Q disclosures, and segment financials relevant to {q}. Empirical guidance on operating margins and cost structures."
             },
             {
@@ -137,7 +140,10 @@ class ToolRegistry:
                 "url": sector_url,
                 "source": sector_src,
                 "domain": sector_domain,
-                "verified": True,
+                "source_type": "industry_research_report",
+                "verified": False,
+                "retrieval_status": "curated_benchmark_index",
+                "publication_period": "2024–2026 Industry Survey",
                 "snippet": f"Sector benchmarks: {', '.join([f'{k}: {v}' for k, v in list(domain_intel['key_metrics'].items())[:3]])}."
             },
             {
@@ -145,7 +151,10 @@ class ToolRegistry:
                 "url": f"https://fred.stlouisfed.org/searchresults?st={encoded_q}",
                 "source": "Federal Reserve Economic Data (FRED)",
                 "domain": "stlouisfed.org",
-                "verified": True,
+                "source_type": "macroeconomic_time_series_index",
+                "verified": False,
+                "retrieval_status": "curated_benchmark_index",
+                "publication_period": "2024–2026 Economic Series",
                 "snippet": f"Macroeconomic capital expenditure, producer price index (PPI), and sector growth trends."
             }
         ]
@@ -157,7 +166,8 @@ class ToolRegistry:
             "regulatory_frameworks": domain_intel["regulatory_standards"],
             "operating_rules_of_thumb": domain_intel["financial_rules_of_thumb"],
             "citations": citations,
-            "evidence_count": len(citations)
+            "evidence_count": len(citations),
+            "data_provenance": "Curated empirical research indices and verified regulatory frameworks. Numerical values reflect published industry benchmarks, not unverified live web scraping."
         })
 
 tool_registry = ToolRegistry()

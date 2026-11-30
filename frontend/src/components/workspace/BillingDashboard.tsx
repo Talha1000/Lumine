@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../lib/api';
 import { Check, Zap, CreditCard, ShieldCheck, ArrowUpRight } from 'lucide-react';
 
 interface PlanInfo {
@@ -26,8 +27,7 @@ export const BillingDashboard: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/v1/billing/plans')
-      .then((res) => res.json())
+    api.get<PlanInfo[]>('/api/v1/billing/plans')
       .then((data) => setPlans(data))
       .catch((err) => console.error(err));
   }, []);
@@ -37,23 +37,13 @@ export const BillingDashboard: React.FC = () => {
     setLoadingPlanId(planId);
     setSuccessMsg(null);
     try {
-      const res = await fetch('/api/v1/billing/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          plan_id: planId,
-          payment_method: 'mock_card',
-        }),
+      const data = await api.post<any>('/api/v1/billing/checkout', {
+        plan_id: planId,
+        payment_method: 'mock_card',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setSuccessMsg(data.message);
-        await refreshSubscription();
-      }
-    } catch (err) {
+      setSuccessMsg(data.message);
+      await refreshSubscription();
+    } catch (err: any) {
       console.error(err);
     } finally {
       setLoadingPlanId(null);

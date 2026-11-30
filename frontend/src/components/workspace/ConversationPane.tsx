@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { api } from '../../lib/api';
 import {
   Send,
   Square,
@@ -23,7 +24,9 @@ import {
   BarChart3,
   Bot,
   User as UserIcon,
-  Plus
+  Plus,
+  History,
+  X
 } from 'lucide-react';
 
 export interface ToolCallState {
@@ -164,6 +167,9 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
   const [thinkingText, setThinkingText] = useState<string | null>(null);
   const [activeToolCalls, setActiveToolCalls] = useState<ToolCallState[]>([]);
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [conversationList, setConversationList] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -176,6 +182,34 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
   useEffect(() => {
     scrollToBottom();
   }, [messages, thinkingText, activeToolCalls]);
+
+  // Load conversation messages when conversationId changes
+  useEffect(() => {
+    if (!conversationId) {
+      setMessages([]);
+      return;
+    }
+    let isMounted = true;
+    const fetchConversationMessages = async () => {
+      try {
+        const conv = await api.get<any>(`/api/v1/conversations/${conversationId}`);
+        if (isMounted && conv && Array.isArray(conv.messages)) {
+          setMessages(conv.messages.map((m: any) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            toolCalls: m.tool_calls || [],
+            suggestedFollowups: m.suggested_followups || [],
+            timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          })));
+        }
+      } catch (err) {
+        console.error('Failed to load conversation history:', err);
+      }
+    };
+    fetchConversationMessages();
+    return () => { isMounted = false; };
+  }, [conversationId]);
 
   // Adjust textarea height automatically
   useEffect(() => {
@@ -200,6 +234,20 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     setInputValue('');
     if (onConversationCreated) {
       onConversationCreated('');
+    }
+  };
+
+  const handleOpenHistory = async () => {
+    setShowHistoryModal(true);
+    setIsLoadingHistory(true);
+    try {
+      const list = await api.get<any[]>('/api/v1/conversations');
+      setConversationList(list || []);
+    } catch (err) {
+      console.error('Failed to load conversation list:', err);
+      setConversationList([]);
+    } finally {
+      setIsLoadingHistory(false);
     }
   };
 
@@ -237,116 +285,85 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     abortControllerRef.current = controller;
 
     try {
-      const response = await fetch('/api/v1/conversations/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      await api.streamSse(
+        '/api/v1/conversations/chat/stream',
+        {
           message: trimmed,
           prompt: trimmed,
           conversation_id: conversationId || undefined,
           project_id: projectId || undefined,
+          active_artifact_id: activeArtifactId || undefined,
           target_language: 'en'
-        }),
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server returned HTTP ${response.status}`);
-      }
-
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('No readable stream returned');
-
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        let currentEvent = '';
-
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine) continue;
-
-          if (trimmedLine.startsWith('event:')) {
-            currentEvent = trimmedLine.replace('event:', '').trim();
-          } else if (trimmedLine.startsWith('data:')) {
-            const rawData = trimmedLine.replace('data:', '').trim();
-            if (!rawData) continue;
-
-            try {
-              const data = JSON.parse(rawData);
-
-              if (currentEvent === 'thinking') {
-                const statusMsg = data.text || data.status;
-                currentThinking = statusMsg;
-                setThinkingText(statusMsg);
-              } else if (currentEvent === 'tool_call') {
-                const toolStatus = data.status || (data.success !== false ? 'completed' : 'failed');
-                const toolDetails = data.output || data.details;
-                const existingIdx = currentToolCalls.findIndex(t => t.tool === data.tool);
-                if (existingIdx >= 0) {
-                  currentToolCalls[existingIdx] = {
-                    tool: data.tool,
-                    status: toolStatus,
-                    details: toolDetails
-                  };
-                } else {
-                  currentToolCalls.push({
-                    tool: data.tool,
-                    status: toolStatus,
-                    details: toolDetails
-                  });
-                }
-                setActiveToolCalls([...currentToolCalls]);
-              } else if (currentEvent === 'token') {
-                accumulatedContent += data.text;
-                // Once tokens start streaming, clear thinking text
-                setThinkingText(null);
-                
-                // Update live assistant message
-                setMessages([
-                  ...newMessages,
-                  {
-                    id: assistantMsgId,
-                    role: 'assistant',
-                    content: accumulatedContent,
-                    thinking: currentThinking,
-                    toolCalls: [...currentToolCalls],
-                    artifactId: generatedArtifact?.id,
-                    artifactType: generatedArtifact?.artifact_type,
-                    artifactTitle: generatedArtifact?.title,
-                    suggestedFollowups: followups,
-                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  }
-                ]);
-              } else if (currentEvent === 'artifact') {
-                generatedArtifact = data;
-                if (onArtifactCreated) {
-                  onArtifactCreated(data);
-                }
-              } else if (currentEvent === 'done') {
-                if (data.conversation_id && onConversationCreated) {
-                  onConversationCreated(data.conversation_id);
-                }
-                if (data.suggested_followups) {
-                  followups = data.suggested_followups;
-                }
-              } else if (currentEvent === 'error') {
-                accumulatedContent += `\n\n*[Notice: ${data.error}]*`;
-              }
-            } catch (jsonErr) {
-              console.error('SSE JSON parse error:', jsonErr, rawData);
+        },
+        (currentEvent, data) => {
+          if (currentEvent === 'thinking') {
+            const statusMsg = data.text || data.status;
+            currentThinking = statusMsg;
+            setThinkingText(statusMsg);
+          } else if (currentEvent === 'tool_call') {
+            const toolStatus = data.status || (data.success !== false ? 'completed' : 'failed');
+            const toolDetails = data.output || data.details;
+            const existingIdx = currentToolCalls.findIndex(t => t.tool === data.tool);
+            if (existingIdx >= 0) {
+              currentToolCalls[existingIdx] = {
+                tool: data.tool,
+                status: toolStatus,
+                details: toolDetails
+              };
+            } else {
+              currentToolCalls.push({
+                tool: data.tool,
+                status: toolStatus,
+                details: toolDetails
+              });
             }
+            setActiveToolCalls([...currentToolCalls]);
+          } else if (currentEvent === 'token') {
+            accumulatedContent += data.text || '';
+            setThinkingText(null);
+            
+            // Update live assistant message
+            setMessages([
+              ...newMessages,
+              {
+                id: assistantMsgId,
+                role: 'assistant',
+                content: accumulatedContent,
+                thinking: currentThinking,
+                toolCalls: [...currentToolCalls],
+                artifactId: generatedArtifact?.id,
+                artifactType: generatedArtifact?.artifact_type,
+                artifactTitle: generatedArtifact?.title,
+                suggestedFollowups: followups,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              }
+            ]);
+          } else if (currentEvent === 'artifact') {
+            generatedArtifact = data;
+            if (onArtifactCreated) {
+              onArtifactCreated(data);
+            }
+          } else if (currentEvent === 'done') {
+            if (data.conversation_id && onConversationCreated) {
+              onConversationCreated(data.conversation_id);
+            }
+            if (data.suggested_followups) {
+              followups = data.suggested_followups;
+            }
+          } else if (currentEvent === 'complete') {
+            if (data.conversation_id && onConversationCreated) {
+              onConversationCreated(data.conversation_id);
+            }
+            if (data.artifact_id && generatedArtifact) {
+              generatedArtifact.id = data.artifact_id;
+              onArtifactCreated?.(generatedArtifact);
+            }
+          } else if (currentEvent === 'error') {
+            accumulatedContent += `\n\n*[Notice: ${data.error || data.detail || 'Service unavailable'}]*`;
           }
-        }
-      }
+        },
+        controller.signal
+      );
 
       // Final commit for assistant message
       setMessages([
@@ -455,15 +472,85 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
           )}
         </div>
 
-        <button
-          onClick={handleNewConversation}
-          className="text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 font-medium"
-          title="Start fresh conversation"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Chat</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={handleOpenHistory}
+            className="text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 font-medium"
+            title="View past conversations"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">History</span>
+          </button>
+
+          <button
+            onClick={handleNewConversation}
+            className="text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 font-medium"
+            title="Start fresh conversation"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Chat</span>
+          </button>
+        </div>
       </div>
+
+      {/* Conversation History Modal */}
+      {showHistoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-neutral-500" />
+                <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Conversation History</h3>
+              </div>
+              <button
+                onClick={() => setShowHistoryModal(false)}
+                className="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 overflow-y-auto space-y-1.5 flex-1">
+              {isLoadingHistory ? (
+                <div className="py-8 text-center text-xs text-neutral-400">Loading conversations...</div>
+              ) : conversationList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-neutral-400">
+                  No saved conversations found. Conversations are automatically persisted when you are signed in.
+                </div>
+              ) : (
+                conversationList.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      onConversationCreated?.(c.id);
+                      setShowHistoryModal(false);
+                    }}
+                    className={`w-full p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 ${
+                      c.id === conversationId
+                        ? 'border-blue-500/50 bg-blue-50/40 dark:bg-blue-950/20'
+                        : 'border-neutral-200/70 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-neutral-900 dark:text-white truncate">
+                        {c.title || 'Discussion'}
+                      </span>
+                      <span className="text-[10px] text-neutral-400 font-mono">
+                        {new Date(c.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                      </span>
+                    </div>
+                    {c.last_message_preview && (
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1">
+                        {c.last_message_preview}
+                      </p>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Message Feed */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">

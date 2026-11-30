@@ -22,8 +22,7 @@ logger = logging.getLogger("lumine.ai_gateway")
 class AIGateway:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
-        # Use active Gemini 2.5 Flash / 1.5 Flash models
-        self.default_model = "gemini-2.5-flash"
+        self.default_model = settings.AI_DEFAULT_MODEL
         self.base_url = "https://generativelanguage.googleapis.com/v1beta/models"
 
     async def _stream_gemini_raw(

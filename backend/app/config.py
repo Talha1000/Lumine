@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     
     # AI Provider
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    AI_DEFAULT_MODEL: str = "gemini-1.5-flash"
+    AI_DEFAULT_MODEL: str = os.getenv("AI_DEFAULT_MODEL", "gemini-2.5-flash")
+    AI_FALLBACK_MODEL: str = os.getenv("AI_FALLBACK_MODEL", "gemini-1.5-flash")
+    AI_EMBEDDING_MODEL: str = os.getenv("AI_EMBEDDING_MODEL", "text-embedding-004")
     
     # Storage
     STORAGE_DIR: str = os.path.join(os.getcwd(), "storage")

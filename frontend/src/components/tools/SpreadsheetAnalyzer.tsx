@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import { api } from '../../lib/api';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { FileSpreadsheet, Sparkles, AlertTriangle, CheckCircle2, TrendingUp, BarChart2 } from 'lucide-react';
+import { FileSpreadsheet, Sparkles, AlertTriangle, CheckCircle2, TrendingUp, BarChart2, Upload } from 'lucide-react';
 
 interface AnalysisData {
   dataset_name: string;
@@ -30,23 +31,30 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
   const [question, setQuestion] = useState('Extract summary metrics, regional growth rates, outliers, and margin expansion recommendations.');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalysisData | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      if (text) {
+        setCsvText(text);
+      }
+    };
+    reader.readAsText(file);
+  };
 
   const handleAnalyze = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/v1/ai/analyze/spreadsheet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          csv_raw_text: csvText,
-          question,
-          target_language: 'en',
-        }),
+      const data = await api.post<AnalysisData>('/api/v1/ai/analyze/spreadsheet', {
+        csv_raw_text: csvText,
+        question,
+        target_language: 'en',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(data);
-      }
+      setResult(data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -59,9 +67,28 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
       {/* Ingestion Surface */}
       <Card className="p-5">
         <div className="mb-4">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1.5">
-            CSV Spreadsheet Data (Paste raw tabular CSV or drag file)
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              CSV Spreadsheet Data (Paste raw tabular CSV or upload file)
+            </label>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                <Upload className="w-3 h-3" />
+                <span>Upload CSV File</span>
+              </button>
+            </div>
+          </div>
           <textarea
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
@@ -144,6 +171,50 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
                   <li key={aIdx}>• {anom}</li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {/* Visual Chart Metrics */}
+          {result.chart_suggestions && result.chart_suggestions.length > 0 && (
+            <div className="my-6">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-2">
+                <BarChart2 className="w-4 h-4 text-purple-500" />
+                Empirical Distributions & Visual Comps
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {result.chart_suggestions.map((chart, cIdx) => {
+                  const dataEntries = Object.entries(chart.data || {});
+                  const maxVal = Math.max(...dataEntries.map(([_, v]) => Number(v) || 1));
+                  return (
+                    <div key={cIdx} className="p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">{chart.title}</span>
+                        <span className="text-[10px] font-mono uppercase text-neutral-400">{chart.type}</span>
+                      </div>
+                      <div className="space-y-1.5 pt-1">
+                        {dataEntries.map(([k, v], iIdx) => {
+                          const num = Number(v) || 0;
+                          const pct = maxVal > 0 ? (num / maxVal) * 100 : 0;
+                          return (
+                            <div key={iIdx} className="space-y-0.5">
+                              <div className="flex justify-between text-[11px] font-mono">
+                                <span className="text-neutral-600 dark:text-neutral-400 truncate max-w-[60%]">{k}</span>
+                                <span className="font-semibold text-neutral-900 dark:text-white">{num.toLocaleString()}</span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-blue-500 dark:bg-blue-400"
+                                  style={{ width: `${Math.min(100, Math.max(4, pct))}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 

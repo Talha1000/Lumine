@@ -77,6 +77,24 @@ async def get_artifact(
         raise HTTPException(status_code=404, detail="Artifact not found")
     return art
 
+@router.get("/{artifact_id}/versions", response_model=List[ArtifactVersionResponse])
+async def list_artifact_versions(
+    artifact_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Verify user owns the artifact
+    art_q = select(Artifact).where(Artifact.id == artifact_id, Artifact.user_id == current_user.id)
+    art_res = await db.execute(art_q)
+    art = art_res.scalar_one_or_none()
+    if not art:
+        raise HTTPException(status_code=404, detail="Artifact not found")
+
+    v_query = select(ArtifactVersion).where(ArtifactVersion.artifact_id == artifact_id).order_by(desc(ArtifactVersion.version_number))
+    res = await db.execute(v_query)
+    versions = res.scalars().all()
+    return versions
+
 @router.put("/{artifact_id}", response_model=ArtifactResponse)
 async def update_artifact(
     artifact_id: str,

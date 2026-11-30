@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { api } from '../../lib/api';
 import {
   Table,
   Download,
@@ -39,22 +40,15 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
   const handleGenerate = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/v1/ai/generate/spreadsheet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title,
-          scenario_type: scenarioType,
-          prompt,
-          target_language: 'en',
-        }),
+      const data = await api.post<SpreadsheetData>('/api/v1/ai/generate/spreadsheet', {
+        project_id: projectId,
+        title,
+        scenario_type: scenarioType,
+        prompt,
+        target_language: 'en',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(data);
-        setActiveSheetIndex(0);
-      }
+      setResult(data);
+      setActiveSheetIndex(0);
     } catch (err) {
       console.error(err);
     } finally {
@@ -75,20 +69,13 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
     if (!result) return;
     setIsExportingXlsx(true);
     try {
-      const res = await fetch('/api/v1/export/xlsx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: projectId,
-          title: result.title,
-          sheets: result.sheets,
-          narrative: result.analysis_narrative,
-        }),
+      const data = await api.post<any>('/api/v1/export/xlsx', {
+        project_id: projectId,
+        title: result.title,
+        sheets: result.sheets,
+        narrative: result.analysis_narrative,
       });
-      if (res.ok) {
-        const data = await res.json();
-        triggerDownload(data.download_url, data.file_name);
-      }
+      triggerDownload(data.download_url, data.file_name);
     } catch (err) {
       console.error(err);
     } finally {
