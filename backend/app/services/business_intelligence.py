@@ -111,6 +111,13 @@ class BusinessIntelligenceEngine:
             prompt.strip(),
             flags=re.IGNORECASE
         )
+        # Strip action verbs followed by articles/pronouns (e.g., 'price our enterprise platform' -> 'enterprise platform')
+        clean = re.sub(
+            r'^(price|monetize|structure|scale|optimize|evaluate|assess|analyze|build|create|draft|design|grow|expand)\s+(our|the|a|an|my)\s+',
+            '',
+            clean.strip(),
+            flags=re.IGNORECASE
+        )
         clean = re.sub(r'(\s+pitch\s+deck|\s+presentation|\s+financial\s+model|\s+pro\s+forma|\s+architecture\s+diagram)$', '', clean, flags=re.IGNORECASE)
         # Strip trailing prepositions like 'for', 'on', 'about', 'in'
         clean = re.sub(r'\s+(for|on|about|in|with|to|at)\s*$', '', clean, flags=re.IGNORECASE)
@@ -156,7 +163,7 @@ class BusinessIntelligenceEngine:
             output_lines.append(
                 "1. Run a 4-question Van Westendorp willingness-to-pay check with 20 active pipeline targets before locking contract terms.\n"
                 "2. Bake an automatic 5%–7% YoY annual price escalator into your standard Master Services Agreement (MSA).\n"
-                "3. I've configured an interactive model on the right-hand **Artifact Canvas**—feel free to adjust conversion assumptions or export the blueprint directly."
+                "3. To model these unit economics or review an investor-ready brief, select one of the suggested action chips below to generate a live deliverable on the Artifact Canvas."
             )
 
         elif is_metrics:
