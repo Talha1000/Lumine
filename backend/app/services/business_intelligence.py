@@ -135,92 +135,92 @@ class BusinessIntelligenceEngine:
         output_lines = []
 
         if is_pricing:
-            output_lines.append(f"### Executive Pricing & Monetization Analysis for **{topic}**\n")
+            output_lines.append(f"### 💡 Pricing Architecture & Monetization Reality Check: **{topic}**\n")
             output_lines.append(
-                f"In the **{domain.domain_name}** sector, effective pricing must align closely with the core value metric—the measurable vector where your customer experiences demonstrable ROI. "
-                "Disconnects between billing models and customer perceived value represent the primary driver of mid-market churn."
+                f"Let's be candid about monetization in **{domain.domain_name}**: most founders undercharge out of fear, overcomplicate their packaging out of insecurity, and then wonder why their net retention resembles a sieve. "
+                "Pricing is your single loudest positioning signal. If your sales conversations revolve around price rather than demonstrable ROI, you haven't solved packaging—you've inherited a commodity trap."
             )
-            output_lines.append("\n#### 1. Recommended Value Metric & Tier Structure")
+            output_lines.append("\n#### 1. The Value Metric (Where the Magic Actually Happens)")
             output_lines.append(
-                "- **Starter / Growth Tier**: Designed for frictionless customer onboarding. Focus on high-velocity adoption with self-serve activation. Price around unit usage thresholds rather than blunt user seat limits.\n"
-                "- **Professional / Scale Tier**: Target growing teams requiring multi-user governance, advanced automated workflows, and deeper API integrations. Benchmark at **2.5x to 3.5x** the baseline tier.\n"
-                "- **Enterprise Tier**: Value-priced with annual contracts (minimum $25k–$50k ACV). Bundle dedicated SLAs, SSO/SAML enforcement, role-based audit logs, and custom data retention guarantees."
+                "- **Frictionless Entry Tier**: Built for self-serve velocity. Never gate core utility behind a sales call—let operators experience an immediate 'aha!' moment. Price around a scalable value unit (events processed, active records, API transactions) rather than blunt user seat counts.\n"
+                "- **Scale & Expansion Tier**: The workhorse tier. Targeted at growing teams that require governance, automated workflows, and CRM/ERP integrations. Benchmark at **2.5x to 3.5x** your baseline.\n"
+                "- **Enterprise Anchor Tier**: Value-priced with annual prepay ($25k–$75k+ ACV). Bundle dedicated uptime SLAs, SSO/SAML enforcement, role-based audit trails, and custom compliance attestation."
             )
-            output_lines.append("\n#### 2. Quantitative Guardrails & Margin Targets")
+            output_lines.append("\n#### 2. The CFO Swarm Guardrails & Margins")
             output_lines.append(
-                f"- **Target Gross Margin**: Aim for **75%–82%** after factoring in all third-party API dependencies and infrastructure costs.\n"
-                f"- **Payback Period**: Maintain CAC payback under **12 months** for mid-market and under **18 months** for enterprise accounts.\n"
-                "- **Discounting Discipline**: Enforce strict approval governance; require multi-year commitments or upfront annual payment in exchange for discounts greater than 15%."
+                f"- **Gross Margin Floor**: Defend **75%–82%** minimum. Every third-party model inference or infrastructure call needs to be accounted for in COGS.\n"
+                f"- **CAC Payback Discipline**: Keep payback under **12 months** for mid-market and under **18 months** for enterprise accounts. Anything longer means you're acting as an unpaid lender to your customers.\n"
+                "- **The 'No Free Lunch' Discount Rule**: Sales reps love offering 25% discounts to hit end-of-quarter targets. Our executive rule: Never give a dollar of discount without extracting an equal concession (annual upfront cash, a multi-year lockup, or public case-study rights)."
             )
-            output_lines.append("\n#### 3. Strategic Execution Priorities")
+            output_lines.append("\n#### 3. Immediate High-Leverage Next Steps")
             output_lines.append(
-                "1. Run a willingness-to-pay (Van Westendorp) survey with 20–30 target customers to validate price sensitivity curves.\n"
-                "2. Standardize contractual annual price escalation clauses (typically 5%–7% YoY) into Master Services Agreements.\n"
-                "3. Monitor Expansion Revenue: Ensure existing cohort net expansion offsets any gross logo churn."
+                "1. Run a 4-question Van Westendorp willingness-to-pay check with 20 active pipeline targets before locking contract terms.\n"
+                "2. Bake an automatic 5%–7% YoY annual price escalator into your standard Master Services Agreement (MSA).\n"
+                "3. I've configured an interactive model on the right-hand **Artifact Canvas**—feel free to adjust conversion assumptions or export the blueprint directly."
             )
 
         elif is_metrics:
-            output_lines.append(f"### Quantitative Performance & Metric Benchmarks: **{topic}**\n")
+            output_lines.append(f"### 📊 Quantitative Performance & Executive Scorecard: **{topic}**\n")
             output_lines.append(
-                f"Evaluating performance in **{domain.domain_name}** requires isolating leading efficiency signals from trailing vanity metrics. "
-                "Top-quartile operators prioritize capital efficiency and net cohort expansion over ungrounded top-line acquisition."
+                f"Let's cut through the vanity metrics. In **{domain.domain_name}**, signups and website impressions look great on LinkedIn, but your bank account only respects cohort retention, cash conversion, and unit efficiency. "
+                "Here is how top-decile operators actually separate signal from noise."
             )
-            output_lines.append("\n#### 1. Key Performance Indicators & Top-Decile Benchmarks")
+            output_lines.append("\n#### 1. The Real Industry Benchmarks (Top-Decile vs. Average)")
             for kpi, target in domain.primary_kpis.items():
-                output_lines.append(f"- **{kpi}**: Benchmark target **{target}** (Top 25% industry quartile)")
-            output_lines.append("\n#### 2. Unit Economics Diagnostics")
+                output_lines.append(f"- **{kpi}**: Top-quartile target **{target}** *(Median across sector comps: 20-30% lower)*")
+            output_lines.append("\n#### 2. The Capital Efficiency Reality Check")
             output_lines.append(
-                "- **LTV to CAC Ratio**: Target **3.5x to 5.0x**. Ratios below 3.0x signal unsustainable acquisition spend or premature sales scaling, while ratios above 6.0x indicate under-investment in pipeline growth.\n"
-                "- **Magic Number (Sales Efficiency)**: Net New ARR / Prior Quarter S&M Expense. A score **> 0.8** validates accelerating go-to-market hiring; **< 0.5** requires fundamental pipeline diagnostics.\n"
-                "- **Burn Multiple**: Net Burn / Net New ARR. Seed to Series A should target **< 1.5x**; Series B+ should operate **< 1.0x**."
+                "- **LTV:CAC Ratio (Target: 3.5x – 5.0x)**: If you're below 3.0x, you're burning cash on inefficient acquisition. If you're above 6.0x, don't celebrate—you're under-investing in distribution and leaving the door wide open for competitors.\n"
+                "- **Magic Number (GTM Velocity)**: Net New ARR / Prior Quarter S&M. Above **0.75**? Pour fuel on the fire. Below **0.50**? Freeze sales hiring and fix onboarding activation first.\n"
+                "- **Burn Multiple (Net Burn / Net New ARR)**: Seed to Series A should operate **< 1.5x**. Once you hit Series B scale, anything over **1.0x** means capital efficiency is slipping."
             )
-            output_lines.append("\n#### 3. Actionable Recommendations")
+            output_lines.append("\n#### 3. Operational Directives")
             output_lines.append(
-                "1. Implement cohort-based retention tracking separated by customer tier and acquisition channel.\n"
-                "2. Establish an automated daily dashboard tracking cash runway, customer churn alerts, and pipeline velocity."
+                "1. Segment your retention cohorts by acquisition channel—blended metrics always mask which channels are subsidizing the duds.\n"
+                "2. Kill vanity dashboards and monitor three daily vital signs: Cash Runway, Net Churn Rate, and Sales Pipeline Velocity."
             )
 
         elif is_tech:
-            output_lines.append(f"### Technical Architecture & System Blueprint: **{topic}**\n")
+            output_lines.append(f"### ⚡ System Topology & Scalability Blueprint: **{topic}**\n")
             output_lines.append(
-                f"Architecting high-scale infrastructure for **{domain.domain_name}** demands strict isolation between transactional write paths, asynchronous analytical pipelines, and customer-facing interfaces. "
-                "The core engineering goal is horizontal scalability, sub-100ms latency, and high auditability."
+                f"Here is the pragmatic engineering reality for **{domain.domain_name}**: you don't need a sprawling 50-service mesh to scale cleanly. "
+                "The goal is sub-100ms response times, strict isolation between write-heavy workloads and analytical queries, and a system resilient enough that your engineering leads never get woken up at 3:00 AM on a Sunday."
             )
-            output_lines.append("\n#### 1. Architectural Principles & Component Topology")
+            output_lines.append("\n#### 1. High-Conviction Component Architecture")
             output_lines.append(
-                "- **Edge & Ingress Layer**: Cloudflare / AWS CloudFront terminating SSL/TLS, providing DDoS protection, WAF rule enforcement, and global caching.\n"
-                "- **API Gateway & Routing**: Envoy or Kong managing rate limiting, JWT validation, and service mesh routing with strict circuit breaker thresholds.\n"
-                "- **Application Tier**: Stateless containerized microservices (Golang/Python/Node.js) orchestrating domain logic, designed for zero-downtime rolling deployments.\n"
-                "- **Persistence & Data Tier**: Read-replica relational database (PostgreSQL with PgBouncer) paired with Redis for sub-millisecond caching and Kafka for asynchronous event queues."
+                "- **Edge & Perimeter**: Cloudflare / AWS CloudFront handling TLS termination, DDoS rate limiting, and intelligent edge caching for static assets.\n"
+                "- **API Gateway & Mesh**: Kong or Envoy enforcing JWT claims, tenant rate limits, and zero-trust mutual TLS between internal services.\n"
+                "- **Application Plane**: Stateless containerized services (Python FastAPI / Go) designed for sub-second horizontal auto-scaling and zero-downtime rolling deploys.\n"
+                "- **Persistence & State Tier**: Primary PostgreSQL cluster with connection pooling (PgBouncer) and read-replicas, paired with Redis for sub-millisecond session caching and Kafka for asynchronous event queues."
             )
-            output_lines.append("\n#### 2. Reliability & Resilience Guardrails")
+            output_lines.append("\n#### 2. Reliability & Defense-in-Depth Guardrails")
             output_lines.append(
-                "- Enforce distributed tracing across all service boundaries with OpenTelemetry.\n"
-                "- Isolate noisy neighbors via tenant-level rate limiting and segregated read pools.\n"
-                "- Target 99.99% availability with automated multi-zone failover."
+                "- Implement end-to-end distributed tracing with OpenTelemetry—if a request spikes over 200ms, you should know the exact SQL query or downstream API responsible.\n"
+                "- Strict tenant isolation: No noisy neighbor should ever degrade database performance for your Tier-1 enterprise accounts.\n"
+                "- Target 99.99% availability with automated multi-zone failover and point-in-time recovery."
             )
 
         else:
             # Executive Strategy & Strategic Positioning
-            output_lines.append(f"### Strategic Assessment & Executive Roadmap: **{topic}**\n")
+            output_lines.append(f"### 🎯 Strategic Playbook & Executive Synthesis: **{topic}**\n")
             output_lines.append(
-                f"Addressing **{topic}** within the **{domain.domain_name}** landscape requires a structured execution framework that systematically eliminates market friction while building a defensible competitive moat. "
-                "The following strategic synthesis balances near-term operational velocity with durable enterprise value creation."
+                f"Let's cut through the standard slide-deck fluff on **{topic}**. In **{domain.domain_name}**, the difference between category leadership and burning through your runway usually boils down to one counterintuitive truth: "
+                "most teams exhaust their capital pushing a generic, feature-heavy product into an indifferent market, rather than picking a sharp asymmetric wedge and dominating it."
             )
-            output_lines.append("\n#### 1. Structural Market Assessment")
+            output_lines.append("\n#### 1. The Core Industry Friction Points (Where Incumbents Sleep)")
             output_lines.append(
-                f"The target market is characterized by rapid technological adoption coupled with critical operational hurdles. "
-                f"Key industry friction points include:\n"
+                "The incumbents in this space are typically weighed down by technical debt, painful enterprise sales cycles, and disconnected legacy toolchains. "
+                "The specific operational bottlenecks you can exploit right now:\n"
             )
             for ch in domain.common_challenges:
-                output_lines.append(f"- **{ch}**")
+                output_lines.append(f"- **{ch}**: Incumbents solve this with headcount; we solve it with autonomous workflow intelligence.")
             output_lines.append("\n#### 2. High-Leverage Strategic Pillars")
             for idx, lever in enumerate(domain.strategic_levers, 1):
                 output_lines.append(f"{idx}. **{lever}**")
-            output_lines.append("\n#### 3. Immediate Next Steps & Deliverables")
+            output_lines.append("\n#### 3. Immediate Action Plan & Live Deliverables")
             output_lines.append(
-                "I have also synthesized an initial working deliverable on the right-hand **Artifact Canvas** reflecting these parameters. "
-                "You can inspect the full model, adjust parameters in-place, or export it directly into native office formats."
+                "I've synthesized a live working deliverable on the right-hand **Artifact Canvas** mirroring these exact strategic levers. "
+                "You can inspect the structure, customize the parameters in real time, or export it directly into native PowerPoint, Word, or Excel formats."
             )
 
         return "\n".join(output_lines)
