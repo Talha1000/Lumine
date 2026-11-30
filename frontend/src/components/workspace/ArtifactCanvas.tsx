@@ -294,11 +294,19 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
           <div className="text-[11px] font-mono tracking-wider uppercase text-blue-600 dark:text-blue-400">
             {sc?.document_type ? sc.document_type.replace(/_/g, ' ') : 'Executive Brief'}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white mt-1">
+          <h1
+            contentEditable={true}
+            suppressContentEditableWarning={true}
+            className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white mt-1 outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+          >
             {currentArtifact.title}
           </h1>
           {sc?.executive_summary && (
-            <div className="mt-4 p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+            <div
+              contentEditable={true}
+              suppressContentEditableWarning={true}
+              className="mt-4 p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+            >
               <span className="font-semibold block mb-1 text-blue-900 dark:text-blue-300">Executive Summary</span>
               {sc.executive_summary}
             </div>
@@ -310,16 +318,31 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
           <div className="space-y-6">
             {sections.map((sec: any, idx: number) => (
               <div key={idx} className="space-y-2">
-                <h2 className="text-base sm:text-lg font-medium text-neutral-900 dark:text-neutral-100">
+                <h2
+                  contentEditable={true}
+                  suppressContentEditableWarning={true}
+                  className="text-base sm:text-lg font-medium text-neutral-900 dark:text-neutral-100 outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+                >
                   {sec.heading}
                 </h2>
-                <p className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-wrap">
+                <p
+                  contentEditable={true}
+                  suppressContentEditableWarning={true}
+                  className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-wrap outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+                >
                   {sec.content}
                 </p>
                 {sec.key_points && sec.key_points.length > 0 && (
                   <ul className="list-disc list-inside space-y-1 pl-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
                     {sec.key_points.map((pt: string, pIdx: number) => (
-                      <li key={pIdx}>{pt}</li>
+                      <li
+                        key={pIdx}
+                        contentEditable={true}
+                        suppressContentEditableWarning={true}
+                        className="outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+                      >
+                        {pt}
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -327,7 +350,11 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
             ))}
           </div>
         ) : (
-          <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-neutral-800 dark:text-neutral-200">
+          <div
+            contentEditable={true}
+            suppressContentEditableWarning={true}
+            className="prose dark:prose-invert max-w-none text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-neutral-800 dark:text-neutral-200 outline-none focus:ring-1 focus:ring-blue-500/50 rounded-sm"
+          >
             {currentArtifact.content_markdown}
           </div>
         )}
@@ -649,9 +676,9 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
                   setShowHistory(!showHistory);
                   if (!showHistory) handleFetchVersions();
                 }}
-                className="hover:underline flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-medium"
+                className="hover:underline flex items-center gap-0.5 text-neutral-600 dark:text-neutral-300 font-medium"
               >
-                <span>v{currentArtifact.version}</span>
+                <span>v{currentArtifact.version || 1}</span>
                 <History className="w-2.5 h-2.5" />
               </button>
             </div>
@@ -666,7 +693,7 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
             onClick={() => setIsEditing(!isEditing)}
             className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
               isEditing
-                ? 'bg-blue-600 text-white'
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                 : 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300'
             }`}
           >
@@ -814,10 +841,10 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
               <button
                 onClick={handleSaveEdits}
                 disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1.5 disabled:opacity-40"
+                className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40"
               >
                 {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                <span>Save as Version {currentArtifact.version + 1}</span>
+                <span>Save as Version {Number(currentArtifact.version || 1) + 1}</span>
               </button>
             </div>
           </div>
@@ -832,7 +859,7 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
 
         {/* Version History Drawer Modal */}
         {showHistory && (
-          <div className="absolute right-0 top-0 bottom-0 w-72 bg-white dark:bg-neutral-900 border-l border-neutral-200 dark:border-neutral-800 p-4 shadow-xl z-50 flex flex-col">
+          <div className="absolute right-0 top-0 bottom-0 w-72 bg-white dark:bg-neutral-900 border-l border-neutral-200 dark:border-neutral-800 p-4 shadow-xl z-30 flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900 dark:text-white">
                 <History className="w-4 h-4 text-blue-500" />

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { api } from '../../lib/api';
+import { api, getAuthToken } from '../../lib/api';
 import {
   Send,
   Square,
@@ -191,6 +191,8 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     }
     let isMounted = true;
     const fetchConversationMessages = async () => {
+      const token = getAuthToken();
+      if (!token) return;
       try {
         const conv = await api.get<any>(`/api/v1/conversations/${conversationId}`);
         if (isMounted && conv && Array.isArray(conv.messages)) {
@@ -203,8 +205,10 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
             timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           })));
         }
-      } catch (err) {
-        console.error('Failed to load conversation history:', err);
+      } catch (err: any) {
+        if (err?.status !== 401) {
+          console.error('Failed to load conversation history:', err);
+        }
       }
     };
     fetchConversationMessages();
@@ -239,12 +243,20 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
 
   const handleOpenHistory = async () => {
     setShowHistoryModal(true);
+    const token = getAuthToken();
+    if (!token) {
+      setConversationList([]);
+      setIsLoadingHistory(false);
+      return;
+    }
     setIsLoadingHistory(true);
     try {
       const list = await api.get<any[]>('/api/v1/conversations');
       setConversationList(list || []);
-    } catch (err) {
-      console.error('Failed to load conversation list:', err);
+    } catch (err: any) {
+      if (err?.status !== 401) {
+        console.error('Failed to load conversation list:', err);
+      }
       setConversationList([]);
     } finally {
       setIsLoadingHistory(false);
