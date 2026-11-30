@@ -30,45 +30,54 @@ export const TrustFAQSection: React.FC = () => {
   ];
 
   return (
-    <section className="py-20 md:py-28 border-t border-neutral-200/60 dark:border-neutral-800/60">
+    <section className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-colors">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         
         {/* Security & Reliability Pillars */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-16">
-          <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80">
-            <ShieldCheck className="w-5 h-5 text-neutral-800 dark:text-neutral-200 mb-3" />
-            <h3 className="font-medium text-sm text-neutral-900 dark:text-white">
-              Data Privacy & Isolation
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
+          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
+            <div className="w-8 h-8 rounded-lg bg-brand-clay/10 text-brand-clay flex items-center justify-center mb-4">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
+              Zero Model Training
             </h3>
-            <p className="text-xs text-neutral-500 mt-1.5 leading-relaxed font-normal">
-              Your business data and documents are isolated per account and never trained on.
+            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
+              Every workspace is sandboxed. Your proprietary models, documents, and inputs are never used to train public LLMs.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80">
-            <Lock className="w-5 h-5 text-neutral-800 dark:text-neutral-200 mb-3" />
-            <h3 className="font-medium text-sm text-neutral-900 dark:text-white">
-              Genuine Office Formats
+          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
+            <div className="w-8 h-8 rounded-lg bg-brand-forest/10 text-brand-forest flex items-center justify-center mb-4">
+              <Lock className="w-4 h-4" />
+            </div>
+            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
+              Native File Integrity
             </h3>
-            <p className="text-xs text-neutral-500 mt-1.5 leading-relaxed font-normal">
-              Native Word, PowerPoint, and Excel files with editable shapes, formulas, and styles.
+            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
+              Real .xlsx with live calculation formulas, .docx with editorial typography, and 16:9 .pptx with vector shapes.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80">
-            <FileCheck className="w-5 h-5 text-neutral-800 dark:text-neutral-200 mb-3" />
-            <h3 className="font-medium text-sm text-neutral-900 dark:text-white">
-              Deterministic & Fast
+          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
+            <div className="w-8 h-8 rounded-lg bg-brand-azure/10 text-brand-azure flex items-center justify-center mb-4">
+              <FileCheck className="w-4 h-4" />
+            </div>
+            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
+              Deterministic + AI Hybrid
             </h3>
-            <p className="text-xs text-neutral-500 mt-1.5 leading-relaxed font-normal">
-              Instant generation with zero required third-party API configurations or waitlists.
+            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
+              Instant generation with zero required third-party API configurations, backed by optional deep reasoning models.
             </p>
           </div>
         </div>
 
         {/* FAQ Header */}
-        <div className="text-center max-w-xl mx-auto mb-10">
-          <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-neutral-900 dark:text-neutral-50">
+        <div className="text-center max-w-xl mx-auto mb-12">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-hairline-light dark:border-hairline-dark bg-canvas-warm dark:bg-canvas-dark text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-4">
+            Questions & Standards
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-ink-primary dark:text-ink-dark">
             Frequently asked questions
           </h2>
         </div>
@@ -80,22 +89,22 @@ export const TrustFAQSection: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="border border-neutral-200/80 dark:border-neutral-800/80 rounded-2xl bg-white dark:bg-neutral-900 overflow-hidden transition-all"
+                className="border border-hairline-light dark:border-hairline-dark rounded-xl bg-canvas-warm/40 dark:bg-canvas-dark overflow-hidden transition-all"
               >
                 <button
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full p-5 text-start flex items-center justify-between text-sm font-medium text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  className="w-full p-5 text-start flex items-center justify-between text-sm font-medium text-ink-primary dark:text-ink-dark hover:text-brand-clay transition-colors"
                 >
                   <span>{faq.q}</span>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-neutral-400 shrink-0" />
+                    <ChevronUp className="w-4 h-4 text-ink-muted shrink-0" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-neutral-400 shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
                   )}
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-5 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed font-normal border-t border-neutral-100 dark:border-neutral-800 pt-3">
+                  <div className="px-5 pb-5 text-xs text-ink-secondary dark:text-neutral-400 leading-relaxed font-normal border-t border-hairline-light dark:border-hairline-dark pt-3">
                     {faq.a}
                   </div>
                 )}
@@ -103,7 +112,6 @@ export const TrustFAQSection: React.FC = () => {
             );
           })}
         </div>
-
       </div>
     </section>
   );

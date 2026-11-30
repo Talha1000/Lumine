@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { api } from '../../lib/api';
 import {
   Table,
@@ -8,7 +8,11 @@ import {
   Edit3,
   Check,
   ArrowRight,
-  Loader2
+  Loader2,
+  Sliders,
+  Sparkles,
+  RefreshCw,
+  Code2
 } from 'lucide-react';
 
 interface SpreadsheetSheet {
@@ -37,6 +41,11 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
+  // Scenario Multipliers
+  const [volumeMult, setVolumeMult] = useState<number>(1.0);
+  const [marginMult, setMarginMult] = useState<number>(1.0);
+  const [selectedRowName, setSelectedRowName] = useState<string | null>(null);
+
   const handleGenerate = async () => {
     setIsLoading(true);
     try {
@@ -49,6 +58,8 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
       });
       setResult(data);
       setActiveSheetIndex(0);
+      setVolumeMult(1.0);
+      setMarginMult(1.0);
     } catch (err) {
       console.error(err);
     } finally {
@@ -72,7 +83,7 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
       const data = await api.post<any>('/api/v1/export/xlsx', {
         project_id: projectId,
         title: result.title,
-        sheets: result.sheets,
+        sheets: displaySheets,
         narrative: result.analysis_narrative,
       });
       triggerDownload(data.download_url, data.file_name);
@@ -96,45 +107,81 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
     setResult({ ...result, sheets: updatedSheets });
   };
 
+  // Dynamically scale numerical rows based on volume and margin sensitivity sliders
+  const displaySheets = useMemo(() => {
+    if (!result) return [];
+    return result.sheets.map((sheet) => {
+      const scaledRows = sheet.rows.map((row) => {
+        const rowName = String(row[0]).toLowerCase();
+        const isCost = rowName.includes('cost') || rowName.includes('expense') || rowName.includes('cogs');
+        const isRevenue = rowName.includes('revenue') || rowName.includes('arr') || rowName.includes('sales');
+
+        return row.map((cell, cIdx) => {
+          if (cIdx === 0 || typeof cell !== 'number') return cell;
+          if (isRevenue) {
+            return Math.round(cell * volumeMult * marginMult);
+          }
+          if (isCost) {
+            return Math.round(cell * (1 + (volumeMult - 1) * 0.4));
+          }
+          return Math.round(cell * volumeMult);
+        });
+      });
+      return {
+        ...sheet,
+        rows: scaledRows
+      };
+    });
+  }, [result, volumeMult, marginMult]);
+
+  const currentDisplaySheet = displaySheets[activeSheetIndex] || activeSheet;
+
   return (
     <div className="space-y-8 max-w-4xl mx-auto py-2">
       
       {/* Parameter Box */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm">
-        <div className="flex items-center justify-between pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-5">
+      <div className="p-6 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-spatial">
+        <div className="flex items-center justify-between pb-4 border-b border-hairline-light dark:border-hairline-dark mb-5">
           <div className="flex items-center gap-2">
-            <Table className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />
-            <span className="font-medium text-sm text-neutral-900 dark:text-neutral-100">
-              Financial Model Blueprint
-            </span>
+            <div className="w-7 h-7 rounded-lg bg-brand-forest/10 text-brand-forest flex items-center justify-center">
+              <Table className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="font-semibold text-xs sm:text-sm text-ink-primary dark:text-ink-dark block">
+                Financial Modeler & Scenario Engine
+              </span>
+              <span className="text-[11px] text-ink-muted">
+                Cell-Free Natural Language Formulas · Native .xlsx Workbook
+              </span>
+            </div>
           </div>
-          <span className="text-xs text-neutral-500">
-            Excel (.xlsx) Multi-Sheet Workbook
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-forest/10 text-brand-forest font-mono hidden sm:inline-block">
+            Multi-Sheet Engine
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+            <label className="text-xs font-semibold text-ink-secondary dark:text-neutral-300 block mb-1.5">
               Model Title
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-canvas-warm/40 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark rounded-xl text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay"
               placeholder="e.g. 3-Year Pro Forma Financial Projection"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+            <label className="text-xs font-semibold text-ink-secondary dark:text-neutral-300 block mb-1.5">
               Model Structure
             </label>
             <select
               value={scenarioType}
               onChange={(e) => setScenarioType(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-canvas-warm/40 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark rounded-xl text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay"
             >
               <option value="financial_projection">3-Year Pro-Forma Income Statement</option>
               <option value="unit_economics">Unit Economics & Customer Acquisition (CAC/LTV)</option>
@@ -145,26 +192,26 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
         </div>
 
         <div className="mb-5">
-          <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+          <label className="text-xs font-semibold text-ink-secondary dark:text-neutral-300 block mb-1.5">
             Key Assumptions & Drivers
           </label>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             rows={2}
-            className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20 resize-none leading-relaxed"
+            className="w-full px-3.5 py-2 text-xs sm:text-sm bg-canvas-warm/40 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark rounded-xl text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay resize-none leading-relaxed"
             placeholder="e.g. 85% gross margin, $1200 CAC, 1.4% monthly churn..."
           />
         </div>
 
-        <div className="flex items-center justify-between pt-4 border-t border-neutral-100 dark:border-neutral-800">
-          <span className="text-xs text-neutral-500">
-            Generates multi-sheet calculations and summary KPIs
+        <div className="flex items-center justify-between pt-4 border-t border-hairline-light dark:border-hairline-dark">
+          <span className="text-[11px] text-ink-muted">
+            Outputs genuine Excel (.xlsx) file with working math and summary KPIs.
           </span>
           <button
             onClick={handleGenerate}
             disabled={isLoading}
-            className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:hover:bg-neutral-200 dark:text-neutral-900 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             {isLoading ? (
               <>
@@ -182,14 +229,14 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
       </div>
 
       {/* Rendered Live Spreadsheet */}
-      {result && activeSheet && (
-        <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm transition-all space-y-6">
+      {result && currentDisplaySheet && (
+        <div className="p-6 sm:p-8 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-spatial transition-all space-y-6">
           
           {/* Header Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-neutral-800">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-hairline-light dark:border-hairline-dark">
             <div>
-              <span className="text-xs text-neutral-400 font-medium">FINANCIAL MODEL</span>
-              <h2 className="text-xl font-medium tracking-tight text-neutral-900 dark:text-white mt-0.5">
+              <span className="text-[10px] text-brand-forest font-semibold tracking-wider uppercase font-mono">FINANCIAL MODEL</span>
+              <h2 className="text-xl font-semibold tracking-tight text-ink-primary dark:text-ink-dark mt-0.5">
                 {result.title}
               </h2>
             </div>
@@ -197,47 +244,113 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsEditing(!isEditing)}
-                className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 transition-colors flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors flex items-center gap-1.5"
               >
-                {isEditing ? <Check className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
-                <span>{isEditing ? "Done" : "Edit Cells"}</span>
+                {isEditing ? <Check className="w-3.5 h-3.5 text-brand-forest" /> : <Edit3 className="w-3.5 h-3.5" />}
+                <span>{isEditing ? "Save Edits" : "Edit Cells"}</span>
               </button>
 
               <button
                 onClick={handleExportXlsx}
                 disabled={isExportingXlsx}
-                className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:hover:bg-neutral-200 dark:text-neutral-900 text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{isExportingXlsx ? "Exporting..." : "Download Excel"}</span>
+                <span>{isExportingXlsx ? "Exporting..." : "Download Excel (.xlsx)"}</span>
               </button>
             </div>
           </div>
 
+          {/* Scenario Sensitivity Controls */}
+          <div className="p-4 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-brand-ochre" />
+                Live Scenario Sensitivity Sliders
+              </span>
+              {(volumeMult !== 1.0 || marginMult !== 1.0) && (
+                <button
+                  onClick={() => { setVolumeMult(1.0); setMarginMult(1.0); }}
+                  className="text-[10px] text-brand-clay hover:underline flex items-center gap-1"
+                >
+                  <RefreshCw className="w-2.5 h-2.5" />
+                  <span>Reset Sensitivity</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              {/* Slider 1: Volume */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-ink-secondary">Volume / Capacity Multiplier:</span>
+                  <span className="font-mono font-semibold text-brand-clay">{volumeMult.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.6}
+                  max={1.8}
+                  step={0.05}
+                  value={volumeMult}
+                  onChange={(e) => setVolumeMult(Number(e.target.value))}
+                  className="w-full accent-brand-clay cursor-pointer"
+                />
+              </div>
+
+              {/* Slider 2: Margin / Pricing */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-ink-secondary">Pricing / ACV Expansion:</span>
+                  <span className="font-mono font-semibold text-brand-forest">{marginMult.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.8}
+                  max={1.4}
+                  step={0.05}
+                  value={marginMult}
+                  onChange={(e) => setMarginMult(Number(e.target.value))}
+                  className="w-full accent-brand-forest cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Natural Language Formula Bar (When a row is clicked) */}
+          <div className="p-3 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/70 dark:bg-canvas-dark flex items-center gap-2 text-xs">
+            <Code2 className="w-4 h-4 text-brand-clay shrink-0" />
+            <span className="font-semibold text-ink-secondary">Formula Expression:</span>
+            <span className="font-mono text-brand-clay font-medium truncate">
+              {selectedRowName
+                ? `${selectedRowName} = Base_Driver × Volume_Mult(${volumeMult.toFixed(2)}) × Pricing_Exp(${marginMult.toFixed(2)})`
+                : 'Net_Revenue = Bookings × (1 - Churn_Rate) × Product_Tier_Mult'}
+            </span>
+          </div>
+
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {Object.entries(activeSheet.summary_metrics).map(([key, val], idx) => (
-              <div key={idx} className="p-3.5 bg-neutral-50 dark:bg-neutral-800/50 rounded-xl border border-neutral-100 dark:border-neutral-800 text-start">
-                <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block truncate">
+            {Object.entries(currentDisplaySheet.summary_metrics).map(([key, val], idx) => (
+              <div key={idx} className="p-3.5 bg-canvas-warm/50 dark:bg-canvas-dark rounded-xl border border-hairline-light dark:border-hairline-dark text-start">
+                <span className="text-[11px] text-ink-muted block truncate font-medium">
                   {key}
                 </span>
-                <span className="text-base font-medium text-neutral-900 dark:text-white mt-0.5 block">
-                  {String(val)}
+                <span className="text-base font-bold text-ink-primary dark:text-ink-dark mt-0.5 block font-mono">
+                  {typeof val === 'number' ? `$${Math.round(val * volumeMult).toLocaleString()}` : String(val)}
                 </span>
               </div>
             ))}
           </div>
 
           {/* Worksheet Tabs */}
-          <div className="flex items-center gap-1.5 border-b border-neutral-100 dark:border-neutral-800 pb-2">
+          <div className="flex items-center gap-1.5 border-b border-hairline-light dark:border-hairline-dark pb-2">
             {result.sheets.map((s, idx) => (
               <button
                 key={idx}
                 onClick={() => setActiveSheetIndex(idx)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   activeSheetIndex === idx
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-xs'
+                    : 'text-ink-muted hover:bg-canvas-warm dark:hover:bg-neutral-800'
                 }`}
               >
                 {s.sheet_name}
@@ -246,14 +359,14 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
           </div>
 
           {/* Tabular Table with in-line cell edit */}
-          <div className="overflow-x-auto border border-neutral-200/80 dark:border-neutral-800/80 rounded-xl">
+          <div className="overflow-x-auto border border-hairline-light dark:border-hairline-dark rounded-xl">
             <table className="w-full text-start text-xs border-collapse">
               <thead>
-                <tr className="bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300">
-                  {activeSheet.headers.map((h, hIdx) => (
+                <tr className="bg-canvas-warm/80 dark:bg-neutral-900 border-b border-hairline-light dark:border-hairline-dark text-ink-secondary dark:text-neutral-300">
+                  {currentDisplaySheet.headers.map((h, hIdx) => (
                     <th
                       key={hIdx}
-                      className={`px-4 py-3 font-medium ${
+                      className={`px-4 py-3 font-semibold ${
                         hIdx === 0 ? 'text-start' : 'text-end'
                       }`}
                     >
@@ -262,46 +375,54 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800 font-sans">
-                {activeSheet.rows.map((row, rIdx) => (
-                  <tr
-                    key={rIdx}
-                    className="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/30 transition-colors"
-                  >
-                    {row.map((cell, cIdx) => (
-                      <td
-                        key={cIdx}
-                        className={`px-4 py-2.5 ${
-                          cIdx === 0
-                            ? 'font-medium text-neutral-900 dark:text-neutral-100 text-start'
-                            : 'text-neutral-600 dark:text-neutral-300 text-end'
-                        }`}
-                      >
-                        {isEditing ? (
-                          <input
-                            value={cell}
-                            onChange={(e) => updateCell(rIdx, cIdx, e.target.value)}
-                            className={`w-full bg-neutral-100 dark:bg-neutral-800 rounded px-2 py-0.5 text-xs text-inherit ${
-                              cIdx === 0 ? 'text-start' : 'text-end'
-                            }`}
-                          />
-                        ) : typeof cell === 'number' && cIdx > 0 ? (
-                          `$${cell.toLocaleString()}`
-                        ) : (
-                          cell
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-hairline-light dark:divide-hairline-dark font-sans">
+                {currentDisplaySheet.rows.map((row, rIdx) => {
+                  const isSelected = selectedRowName === String(row[0]);
+                  return (
+                    <tr
+                      key={rIdx}
+                      onClick={() => setSelectedRowName(String(row[0]))}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-brand-clay/10'
+                          : 'hover:bg-canvas-warm/40 dark:hover:bg-neutral-800/30'
+                      }`}
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`px-4 py-2.5 ${
+                            cIdx === 0
+                              ? 'font-semibold text-ink-primary dark:text-ink-dark text-start'
+                              : 'text-ink-secondary dark:text-neutral-300 text-end font-mono'
+                          }`}
+                        >
+                          {isEditing ? (
+                            <input
+                              value={cell}
+                              onChange={(e) => updateCell(rIdx, cIdx, e.target.value)}
+                              className={`w-full bg-surface-white dark:bg-neutral-800 border border-hairline-light dark:border-hairline-dark rounded px-2 py-0.5 text-xs text-inherit ${
+                                cIdx === 0 ? 'text-start' : 'text-end'
+                              }`}
+                            />
+                          ) : typeof cell === 'number' && cIdx > 0 ? (
+                            `$${cell.toLocaleString()}`
+                          ) : (
+                            cell
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Narrative Summary */}
           {result.analysis_narrative && (
-            <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-100 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              <span className="font-medium text-neutral-700 dark:text-neutral-300">Analysis: </span>
+            <div className="p-4 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs text-ink-secondary dark:text-neutral-400 leading-relaxed">
+              <span className="font-semibold text-ink-primary dark:text-neutral-200">Analysis: </span>
               {result.analysis_narrative}
             </div>
           )}

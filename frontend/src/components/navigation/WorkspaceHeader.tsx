@@ -4,16 +4,39 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, Laptop, Menu, ArrowLeft, LogOut, User } from 'lucide-react';
+import {
+  Sun,
+  Moon,
+  Laptop,
+  Menu,
+  LogOut,
+  Layers,
+  Columns,
+  Sparkles,
+  BookOpen
+} from 'lucide-react';
+import { IndustrySelector, IndustryContext } from '../workspace/IndustrySelector';
 
 interface WorkspaceHeaderProps {
   currentStudioName: string;
   onMobileMenuToggle: () => void;
+  selectedIndustryId?: string;
+  onSelectIndustry?: (industry: IndustryContext) => void;
+  activeTab?: string;
+  viewMode?: 'split' | 'canvas';
+  onToggleViewMode?: (mode: 'split' | 'canvas') => void;
+  onOpenTemplates?: () => void;
 }
 
 export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   currentStudioName,
   onMobileMenuToggle,
+  selectedIndustryId = 'tech_saas',
+  onSelectIndustry,
+  activeTab = 'launcher',
+  viewMode = 'split',
+  onToggleViewMode,
+  onOpenTemplates
 }) => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -38,12 +61,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   }, []);
 
   return (
-    <header className="h-14 w-full border-b border-neutral-200/70 dark:border-neutral-800/70 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-40 relative">
-      {/* Left: Mobile Drawer Trigger & Breadcrumb */}
+    <header className="h-14 w-full border-b border-hairline-light dark:border-hairline-dark bg-surface-white/90 dark:bg-surface-dark/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-40 relative transition-colors">
+      {/* Left: Mobile Drawer Trigger, Breadcrumb & Industry Selector */}
       <div className="flex items-center gap-3">
         <button
           onClick={onMobileMenuToggle}
-          className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white sm:hidden"
+          className="p-1.5 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark sm:hidden"
           aria-label="Open sidebar"
         >
           <Menu className="w-5 h-5" />
@@ -52,24 +75,77 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         <div className="flex items-center gap-2 text-xs">
           <Link
             href="/"
-            className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+            className="text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark transition-colors font-medium"
           >
             Lumine
           </Link>
-          <span className="text-neutral-300 dark:text-neutral-700">/</span>
-          <span className="font-medium text-neutral-900 dark:text-white truncate">
+          <span className="text-hairline-light dark:text-hairline-dark">/</span>
+          <span className="font-semibold text-ink-primary dark:text-ink-dark truncate">
             {currentStudioName}
           </span>
         </div>
+
+        {/* Industry Domain Selector */}
+        {onSelectIndustry && (
+          <div className="hidden sm:block ml-2 pl-3 border-l border-hairline-light dark:border-hairline-dark">
+            <IndustrySelector
+              selectedIndustryId={selectedIndustryId}
+              onSelectIndustry={onSelectIndustry}
+            />
+          </div>
+        )}
       </div>
 
-      {/* Right: Theme & Account */}
+      {/* Center: View Switcher (for AI Workspace tab) */}
+      {activeTab === 'launcher' && onToggleViewMode && (
+        <div className="hidden md:flex items-center p-0.5 rounded-lg border border-hairline-light dark:border-hairline-dark bg-canvas-warm/60 dark:bg-canvas-dark text-xs font-medium">
+          <button
+            onClick={() => onToggleViewMode('split')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+              viewMode === 'split'
+                ? 'bg-surface-white dark:bg-neutral-800 text-ink-primary dark:text-ink-dark shadow-xs font-semibold'
+                : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
+            }`}
+            title="Split Engine View: Conversation + Live Artifact"
+          >
+            <Columns className="w-3.5 h-3.5" />
+            <span>Split Engine</span>
+          </button>
+
+          <button
+            onClick={() => onToggleViewMode('canvas')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+              viewMode === 'canvas'
+                ? 'bg-surface-white dark:bg-neutral-800 text-ink-primary dark:text-ink-dark shadow-xs font-semibold text-brand-clay'
+                : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
+            }`}
+            title="Spatial Canvas View: Interconnected Objectives, Assumptions & Models"
+          >
+            <Layers className="w-3.5 h-3.5 text-brand-clay" />
+            <span>Spatial Canvas</span>
+          </button>
+        </div>
+      )}
+
+      {/* Right: Templates Button, Theme & Account */}
       <div className="flex items-center gap-2">
+        {/* Templates Trigger */}
+        {onOpenTemplates && (
+          <button
+            onClick={onOpenTemplates}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors"
+            title="Explore Pre-Configured Templates"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-brand-clay" />
+            <span className="hidden sm:inline">Templates</span>
+          </button>
+        )}
+
         {/* Theme Toggle */}
         <div className="relative" ref={themeRef}>
           <button
             onClick={() => setThemeMenuOpen(!themeMenuOpen)}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+            className="p-1.5 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
             title="Toggle theme"
             aria-label="Toggle theme"
           >
@@ -77,11 +153,11 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           </button>
 
           {themeMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-32 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 z-50 text-xs">
+            <div className="absolute right-0 mt-1.5 w-32 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1 z-50 text-xs">
               <button
                 onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'light' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                  theme === 'light' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
@@ -90,7 +166,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               <button
                 onClick={() => { setTheme('dark'); setThemeMenuOpen(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'dark' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                  theme === 'dark' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -99,7 +175,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               <button
                 onClick={() => { setTheme('system'); setThemeMenuOpen(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'system' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                  theme === 'system' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
                 }`}
               >
                 <Laptop className="w-3.5 h-3.5" />
@@ -114,7 +190,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           <div className="relative" ref={userRef}>
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors text-xs text-neutral-700 dark:text-neutral-300"
+              className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors text-xs text-ink-primary dark:text-ink-dark"
             >
               <div className="w-6 h-6 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 flex items-center justify-center font-medium text-[11px]">
                 {user.email ? user.email[0].toUpperCase() : 'U'}
@@ -122,14 +198,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1.5 z-50 text-xs">
-                <div className="px-3 py-2 border-b border-neutral-100 dark:border-neutral-800">
-                  <div className="font-medium text-neutral-900 dark:text-white truncate">{user.full_name || 'Account'}</div>
-                  <div className="text-[11px] text-neutral-500 truncate">{user.email}</div>
+              <div className="absolute right-0 mt-1.5 w-48 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1.5 z-50 text-xs">
+                <div className="px-3 py-2 border-b border-hairline-light dark:border-hairline-dark">
+                  <div className="font-semibold text-ink-primary dark:text-ink-dark truncate">{user.full_name || 'Account'}</div>
+                  <div className="text-[11px] text-ink-muted truncate">{user.email}</div>
                 </div>
                 <button
                   onClick={() => { logout(); setUserMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -140,7 +216,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         ) : (
           <Link
             href="/login"
-            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition-opacity"
+            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 hover:opacity-90 transition-opacity"
           >
             Sign in
           </Link>

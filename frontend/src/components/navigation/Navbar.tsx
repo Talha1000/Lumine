@@ -38,35 +38,42 @@ export const Navbar: React.FC = () => {
           <LumineLogo size={28} />
         </Link>
 
-        {/* Navigation Links - Centered, quiet, human */}
-        <nav className="hidden md:flex items-center gap-8 text-sm">
-          <Link
-            href="/#capabilities"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors font-medium"
-          >
-            Capabilities
-          </Link>
+        {/* Navigation Links - Spatial & Editorial */}
+        <nav className="hidden md:flex items-center gap-7 text-xs font-medium tracking-tight">
           <Link
             href="/#deliverables"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors font-medium"
+            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
           >
             Deliverables
           </Link>
           <Link
+            href="/#industries"
+            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
+          >
+            Industries
+          </Link>
+          <Link
+            href="/#templates"
+            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
+          >
+            Templates
+          </Link>
+          <Link
             href="/#pricing"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors font-medium"
+            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
           >
             Pricing
           </Link>
           <Link
             href="/workspace"
-            className={`transition-colors font-medium ${
+            className={`transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
               isWorkspace
-                ? 'text-blue-600 dark:text-blue-400 font-semibold'
-                : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 border-transparent shadow-xs'
+                : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
             }`}
           >
-            Workspace
+            <span>Workspace</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           </Link>
         </nav>
 
@@ -159,18 +166,25 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 py-4 space-y-3">
           <Link
-            href="/#capabilities"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
-          >
-            Capabilities
-          </Link>
-          <Link
             href="/#deliverables"
             onClick={() => setMobileMenuOpen(false)}
             className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
           >
             Deliverables
+          </Link>
+          <Link
+            href="/#industries"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
+          >
+            Industries
+          </Link>
+          <Link
+            href="/#templates"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
+          >
+            Templates
           </Link>
           <Link
             href="/#pricing"
@@ -182,7 +196,7 @@ export const Navbar: React.FC = () => {
           <Link
             href="/workspace"
             onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-semibold text-blue-600 dark:text-blue-400 py-1"
+            className="block text-sm font-semibold text-brand-clay dark:text-brand-ochre py-1"
           >
             Open Workspace
           </Link>

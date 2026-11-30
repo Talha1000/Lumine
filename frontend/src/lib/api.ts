@@ -124,6 +124,30 @@ export const api = {
     return handleResponse<T>(res);
   },
 
+  async downloadBlob(url: string, body?: any, init?: RequestInit): Promise<Blob> {
+    const res = await fetch(url, {
+      ...init,
+      method: 'POST',
+      headers: buildHeaders(init?.headers, true),
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (res.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('lumine:session_expired'));
+    }
+
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        const errJson = await res.json();
+        detail = errJson.detail || detail;
+      } catch {}
+      throw new ApiError(detail, res.status);
+    }
+
+    return await res.blob();
+  },
+
   /**
    * Natural Server-Sent Events (SSE) Stream Reader with Auth & Event Dispatch
    */

@@ -11,59 +11,67 @@ const config: Config = {
     extend: {
       colors: {
         canvas: {
-          light: "#F8F9FA",
-          dark: "#0A0C10",
+          light: "#F9F8F6",
+          "light-subtle": "#F3F2EE",
+          dark: "#0C0D0F",
+          "dark-subtle": "#141619",
         },
         surface: {
           light: "#FFFFFF",
-          "light-hover": "#F1F3F5",
-          dark: "#12151C",
-          "dark-hover": "#1A1E27",
+          "light-hover": "#FAF9F7",
+          "light-active": "#F2F0EB",
+          dark: "#16181D",
+          "dark-hover": "#1D2027",
+          "dark-active": "#242831",
         },
-        border: {
-          light: "#E5E7EB",
-          "light-strong": "#D1D5DB",
-          dark: "#20242F",
-          "dark-strong": "#2E3442",
+        hairline: {
+          light: "rgba(28, 25, 23, 0.08)",
+          "light-strong": "rgba(28, 25, 23, 0.16)",
+          dark: "rgba(255, 255, 255, 0.08)",
+          "dark-strong": "rgba(255, 255, 255, 0.16)",
         },
         ink: {
           primary: {
-            light: "#0F172A",
-            dark: "#F8FAFC",
+            light: "#141416",
+            dark: "#F5F5F7",
           },
           secondary: {
-            light: "#475569",
-            dark: "#94A3B8",
+            light: "#5C5F68",
+            dark: "#9FA4B2",
           },
           muted: {
-            light: "#94A3B8",
-            dark: "#64748B",
+            light: "#8F94A0",
+            dark: "#686D7A",
+          },
+          subtle: {
+            light: "#B8BCC6",
+            dark: "#4B505D",
           },
         },
-        accent: {
-          sapphire: {
-            DEFAULT: "#2563EB",
-            hover: "#1D4ED8",
-            subtle: "rgba(37, 99, 235, 0.08)",
-          },
-          amber: {
-            DEFAULT: "#D97706",
-            hover: "#B45309",
-            subtle: "rgba(217, 119, 6, 0.1)",
-          },
+        brand: {
+          clay: "#C86D3C",
+          ochre: "#D97706",
+          forest: "#1E6B4B",
+          azure: "#2563EB",
+          charcoal: "#1C1D21",
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
         display: ["var(--font-display)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       boxShadow: {
         subtle: "0 1px 2px 0 rgba(0, 0, 0, 0.04)",
-        card: "0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06)",
-        elevated: "0 4px 12px -2px rgba(0, 0, 0, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.06)",
-        studio: "0 12px 32px -4px rgba(0, 0, 0, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.08)",
+        card: "0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)",
+        spatial: "0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -3px rgba(0, 0, 0, 0.04)",
+        floating: "0 20px 45px -10px rgba(0, 0, 0, 0.12), 0 8px 16px -4px rgba(0, 0, 0, 0.06)",
       },
+      borderRadius: {
+        'xl': '0.875rem',
+        '2xl': '1.125rem',
+        '3xl': '1.5rem',
+      }
     },
   },
   plugins: [],

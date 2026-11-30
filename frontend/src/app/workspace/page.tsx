@@ -6,6 +6,9 @@ import { WorkspaceSidebar, WorkspaceTabId } from '../../components/navigation/Wo
 import { WorkspaceHeader } from '../../components/navigation/WorkspaceHeader';
 import { ConversationPane } from '../../components/workspace/ConversationPane';
 import { ArtifactCanvas, ArtifactData } from '../../components/workspace/ArtifactCanvas';
+import { SpatialCanvasView } from '../../components/workspace/SpatialCanvasView';
+import { TemplateLauncherModal, WorkflowTemplate } from '../../components/workspace/TemplateLauncherModal';
+import { IndustryContext, INDUSTRIES } from '../../components/workspace/IndustrySelector';
 import { DocumentStudio } from '../../components/tools/DocumentStudio';
 import { PresentationStudio } from '../../components/tools/PresentationStudio';
 import { SpreadsheetStudio } from '../../components/tools/SpreadsheetStudio';
@@ -38,6 +41,15 @@ function WorkspaceContent() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+  // Industry Intelligence Context State
+  const [selectedIndustry, setSelectedIndustry] = useState<IndustryContext>(INDUSTRIES[0]);
+
+  // View Mode: 'split' (engine + artifact) vs 'canvas' (spatial interconnected objects)
+  const [viewMode, setViewMode] = useState<'split' | 'canvas'>('canvas');
+
+  // Template Modal State
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+
   // Active Conversational Workspace State
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [activeArtifact, setActiveArtifact] = useState<ArtifactData | null>(null);
@@ -62,8 +74,17 @@ function WorkspaceContent() {
     }
   };
 
+  const handleLaunchTemplate = (template: WorkflowTemplate) => {
+    if (template.targetStudio !== 'launcher') {
+      setActiveTab(template.targetStudio as WorkspaceTabId);
+    } else {
+      setActiveTab('launcher');
+      setViewMode('canvas');
+    }
+  };
+
   return (
-    <div className="h-screen bg-neutral-50/50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex font-sans transition-colors overflow-hidden">
+    <div className="h-screen bg-canvas-warm/20 dark:bg-canvas-dark text-ink-primary dark:text-ink-dark flex font-sans transition-colors overflow-hidden">
       
       {/* Sleek Workspace Navigation Sidebar */}
       <WorkspaceSidebar
@@ -84,57 +105,73 @@ function WorkspaceContent() {
         <WorkspaceHeader
           currentStudioName={TAB_TITLES[activeTab]}
           onMobileMenuToggle={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+          selectedIndustryId={selectedIndustry.id}
+          onSelectIndustry={(ind) => setSelectedIndustry(ind)}
+          activeTab={activeTab}
+          viewMode={viewMode}
+          onToggleViewMode={(mode) => setViewMode(mode)}
+          onOpenTemplates={() => setIsTemplateModalOpen(true)}
         />
 
         {/* Tab Route Switching */}
         {activeTab === 'launcher' ? (
-          /* DYNAMIC SPLIT-SCREEN CONVERSATIONAL WORKSPACE */
-          <div className="flex-1 flex overflow-hidden relative">
-            
-            {/* Left Pane: Conversation Engine (Hidden when Canvas is Fullscreen) */}
-            <div
-              className={`transition-all duration-200 h-full flex flex-col ${
-                isCanvasFullscreen
-                  ? 'hidden'
-                  : 'w-full md:w-[48%] lg:w-[46%] xl:w-[42%] shrink-0'
-              }`}
-            >
-              <ConversationPane
-                conversationId={conversationId}
-                projectId={selectedProjectId}
-                onConversationCreated={(id) => setConversationId(id)}
-                onArtifactCreated={(art) => {
-                  setActiveArtifact(art);
-                  setIsCanvasVisible(true);
-                }}
-                onSelectArtifact={handleSelectArtifact}
-                activeArtifactId={activeArtifact?.id}
-              />
-            </div>
-
-            {/* Right Pane: Interactive Artifact Canvas */}
-            {(isCanvasVisible || isCanvasFullscreen) && (
+          viewMode === 'canvas' ? (
+            /* SPATIAL CANVAS VIEW: Connected Models, Assumptions, Visualizer, Deliverables */
+            <SpatialCanvasView
+              industryId={selectedIndustry.id}
+              onOpenStudio={(tab) => setActiveTab(tab as WorkspaceTabId)}
+              onSendToConversation={(prompt) => {
+                setViewMode('split');
+                // user switches to split view to chat
+              }}
+            />
+          ) : (
+            /* DYNAMIC SPLIT-SCREEN CONVERSATIONAL ENGINE */
+            <div className="flex-1 flex overflow-hidden relative">
+              {/* Left Pane: Conversation Engine */}
               <div
                 className={`transition-all duration-200 h-full flex flex-col ${
                   isCanvasFullscreen
-                    ? 'w-full'
-                    : 'hidden md:flex flex-1 min-w-0'
+                    ? 'hidden'
+                    : 'w-full md:w-[48%] lg:w-[46%] xl:w-[42%] shrink-0'
                 }`}
               >
-                <ArtifactCanvas
-                  artifact={activeArtifact}
-                  onClose={() => {
-                    setIsCanvasVisible(false);
-                    setIsCanvasFullscreen(false);
+                <ConversationPane
+                  conversationId={conversationId}
+                  projectId={selectedProjectId}
+                  onConversationCreated={(id) => setConversationId(id)}
+                  onArtifactCreated={(art) => {
+                    setActiveArtifact(art);
+                    setIsCanvasVisible(true);
                   }}
-                  onUpdateArtifact={(updated) => setActiveArtifact(updated)}
-                  isFullscreen={isCanvasFullscreen}
-                  onToggleFullscreen={() => setIsCanvasFullscreen(!isCanvasFullscreen)}
+                  onSelectArtifact={handleSelectArtifact}
+                  activeArtifactId={activeArtifact?.id}
                 />
               </div>
-            )}
 
-          </div>
+              {/* Right Pane: Interactive Artifact Canvas */}
+              {(isCanvasVisible || isCanvasFullscreen) && (
+                <div
+                  className={`transition-all duration-200 h-full flex flex-col ${
+                    isCanvasFullscreen
+                      ? 'w-full'
+                      : 'hidden md:flex flex-1 min-w-0'
+                  }`}
+                >
+                  <ArtifactCanvas
+                    artifact={activeArtifact}
+                    onClose={() => {
+                      setIsCanvasVisible(false);
+                      setIsCanvasFullscreen(false);
+                    }}
+                    onUpdateArtifact={(updated) => setActiveArtifact(updated)}
+                    isFullscreen={isCanvasFullscreen}
+                    onToggleFullscreen={() => setIsCanvasFullscreen(!isCanvasFullscreen)}
+                  />
+                </div>
+              )}
+            </div>
+          )
         ) : (
           /* FOCUSED STUDIOS & MANAGEMENT TABS */
           <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto">
@@ -175,6 +212,13 @@ function WorkspaceContent() {
 
       </div>
 
+      {/* Global Template Launcher Modal */}
+      <TemplateLauncherModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => setIsTemplateModalOpen(false)}
+        onLaunchTemplate={handleLaunchTemplate}
+      />
+
     </div>
   );
 }
@@ -183,7 +227,7 @@ export default function WorkspacePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center text-xs text-neutral-400">
+        <div className="min-h-screen bg-canvas-warm dark:bg-canvas-dark flex items-center justify-center text-xs text-ink-muted">
           Loading Workspace...
         </div>
       }
