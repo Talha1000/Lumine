@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -12,7 +13,6 @@ import {
   LogOut,
   Layers,
   Columns,
-  Sparkles,
   BookOpen
 } from 'lucide-react';
 import { IndustrySelector, IndustryContext } from '../workspace/IndustrySelector';
@@ -96,31 +96,45 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         )}
       </div>
 
-      {/* Center: View Switcher (for AI Workspace tab) */}
+      {/* Center: View Switcher with Sliding Pill (for AI Workspace tab) */}
       {activeTab === 'launcher' && onToggleViewMode && (
-        <div className="hidden md:flex items-center p-0.5 rounded-lg border border-hairline-light dark:border-hairline-dark bg-canvas-warm/60 dark:bg-canvas-dark text-xs font-medium">
+        <div className="hidden md:flex items-center p-0.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/60 dark:bg-canvas-dark text-xs font-medium relative">
           <button
             onClick={() => onToggleViewMode('split')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+            className={`relative flex items-center gap-1.5 px-3 py-1 rounded-lg transition-colors z-10 ${
               viewMode === 'split'
-                ? 'bg-surface-white dark:bg-neutral-800 text-ink-primary dark:text-ink-dark shadow-xs font-semibold'
+                ? 'text-ink-primary dark:text-ink-dark font-semibold'
                 : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
             }`}
             title="Split Engine View: Conversation + Live Artifact"
           >
+            {viewMode === 'split' && (
+              <motion.div
+                layoutId="viewModeHeaderPill"
+                className="absolute inset-0 bg-surface-white dark:bg-neutral-800 rounded-lg shadow-xs -z-10"
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+              />
+            )}
             <Columns className="w-3.5 h-3.5" />
             <span>Split Engine</span>
           </button>
 
           <button
             onClick={() => onToggleViewMode('canvas')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+            className={`relative flex items-center gap-1.5 px-3 py-1 rounded-lg transition-colors z-10 ${
               viewMode === 'canvas'
-                ? 'bg-surface-white dark:bg-neutral-800 text-ink-primary dark:text-ink-dark shadow-xs font-semibold text-brand-clay'
+                ? 'text-brand-clay dark:text-brand-ochre font-semibold'
                 : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
             }`}
             title="Spatial Canvas View: Interconnected Objectives, Assumptions & Models"
           >
+            {viewMode === 'canvas' && (
+              <motion.div
+                layoutId="viewModeHeaderPill"
+                className="absolute inset-0 bg-surface-white dark:bg-neutral-800 rounded-lg shadow-xs -z-10"
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+              />
+            )}
             <Layers className="w-3.5 h-3.5 text-brand-clay" />
             <span>Spatial Canvas</span>
           </button>
@@ -131,14 +145,16 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       <div className="flex items-center gap-2">
         {/* Templates Trigger */}
         {onOpenTemplates && (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={onOpenTemplates}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors shadow-xs"
             title="Explore Pre-Configured Templates"
           >
             <BookOpen className="w-3.5 h-3.5 text-brand-clay" />
             <span className="hidden sm:inline">Templates</span>
-          </button>
+          </motion.button>
         )}
 
         {/* Theme Toggle */}
@@ -152,37 +168,45 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             {resolvedTheme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
 
-          {themeMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-32 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1 z-50 text-xs">
-              <button
-                onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'light' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
-                }`}
+          <AnimatePresence>
+            {themeMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                transition={{ duration: 0.15 }}
+                className="absolute right-0 mt-1.5 w-32 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1 z-50 text-xs"
               >
-                <Sun className="w-3.5 h-3.5" />
-                <span>Light</span>
-              </button>
-              <button
-                onClick={() => { setTheme('dark'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'dark' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" />
-                <span>Dark</span>
-              </button>
-              <button
-                onClick={() => { setTheme('system'); setThemeMenuOpen(false); }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                  theme === 'system' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
-                }`}
-              >
-                <Laptop className="w-3.5 h-3.5" />
-                <span>System</span>
-              </button>
-            </div>
-          )}
+                <button
+                  onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                    theme === 'light' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                  <span>Light</span>
+                </button>
+                <button
+                  onClick={() => { setTheme('dark'); setThemeMenuOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                    theme === 'dark' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>Dark</span>
+                </button>
+                <button
+                  onClick={() => { setTheme('system'); setThemeMenuOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
+                    theme === 'system' ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-warm dark:bg-neutral-800' : 'text-ink-muted hover:bg-canvas-warm/50'
+                  }`}
+                >
+                  <Laptop className="w-3.5 h-3.5" />
+                  <span>System</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* User / Account Button */}
@@ -197,21 +221,29 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               </div>
             </button>
 
-            {userMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1.5 z-50 text-xs">
-                <div className="px-3 py-2 border-b border-hairline-light dark:border-hairline-dark">
-                  <div className="font-semibold text-ink-primary dark:text-ink-dark truncate">{user.full_name || 'Account'}</div>
-                  <div className="text-[11px] text-ink-muted truncate">{user.email}</div>
-                </div>
-                <button
-                  onClick={() => { logout(); setUserMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
+            <AnimatePresence>
+              {userMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-1.5 w-48 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1.5 z-50 text-xs"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign out</span>
-                </button>
-              </div>
-            )}
+                  <div className="px-3 py-2 border-b border-hairline-light dark:border-hairline-dark">
+                    <div className="font-semibold text-ink-primary dark:text-ink-dark truncate">{user.full_name || 'Account'}</div>
+                    <div className="text-[11px] text-ink-muted truncate">{user.email}</div>
+                  </div>
+                  <button
+                    onClick={() => { logout(); setUserMenuOpen(false); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign out</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         ) : (
           <Link

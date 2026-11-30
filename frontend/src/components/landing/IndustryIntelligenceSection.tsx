@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
   Stethoscope,
@@ -12,8 +13,7 @@ import {
   ArrowRight,
   ShieldCheck,
   TrendingUp,
-  FileCheck2,
-  Layers
+  FileCheck2
 } from 'lucide-react';
 
 interface IndustryPackage {
@@ -94,123 +94,148 @@ export const IndustryIntelligenceSection: React.FC = () => {
   const [selectedIndustry, setSelectedIndustry] = useState<IndustryPackage>(INDUSTRIES[1]); // Default to SaaS
 
   return (
-    <section id="industries" className="py-20 md:py-28 border-t border-hairline-light dark:border-hairline-dark bg-canvas-light-subtle/50 dark:bg-canvas-dark-subtle/50">
+    <section id="industries" className="py-20 md:py-28 border-t border-hairline-light dark:border-hairline-dark bg-canvas-warm/30 dark:bg-canvas-dark/40">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-12 text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-3xl mb-12 text-left"
+        >
           <span className="text-xs font-mono uppercase tracking-wider text-brand-clay font-semibold block mb-2">
             Domain-Specific Intelligence
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-ink-primary-light dark:text-ink-primary-dark leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-ink-primary dark:text-ink-dark leading-tight">
             One platform. Native intelligence across every major industry.
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-ink-secondary-light dark:text-ink-secondary-dark leading-relaxed">
+          <p className="mt-4 text-base sm:text-lg text-ink-secondary dark:text-neutral-400 leading-relaxed font-normal">
             Lumine does not treat banking, biotechnology, and enterprise software as identical generic text tasks. Domain terminology, regulatory constraints, and standard business metrics are architecturally built-in.
           </p>
-        </div>
+        </motion.div>
 
-        {/* Industry Selector Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-8">
+        {/* Industry Selector Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-8">
           {INDUSTRIES.map((ind) => {
             const Icon = ind.icon;
             const isSelected = selectedIndustry.id === ind.id;
             return (
-              <button
+              <motion.button
                 key={ind.id}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setSelectedIndustry(ind)}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                className={`relative p-3.5 rounded-2xl border text-left transition-colors flex flex-col justify-between overflow-hidden ${
                   isSelected
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white shadow-card ring-1 ring-neutral-900/10'
-                    : 'bg-white dark:bg-surface-dark border-hairline-light dark:border-hairline-dark text-ink-secondary-light dark:text-ink-secondary-dark hover:border-neutral-400 dark:hover:border-neutral-600'
+                    ? 'border-neutral-900 dark:border-white shadow-spatial'
+                    : 'bg-surface-white dark:bg-surface-dark border-hairline-light dark:border-hairline-dark text-ink-secondary dark:text-neutral-400 hover:border-brand-clay/30'
                 }`}
               >
-                <Icon className="w-4 h-4 mb-2 shrink-0" />
-                <span className="text-xs font-medium leading-tight line-clamp-2">
+                {isSelected && (
+                  <motion.div
+                    layoutId="activeIndustryCardBackground"
+                    className="absolute inset-0 bg-neutral-900 dark:bg-white -z-10"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <Icon className={`w-4 h-4 mb-2.5 shrink-0 ${isSelected ? 'text-white dark:text-neutral-900' : 'text-brand-clay'}`} />
+                <span className={`text-xs font-medium leading-tight line-clamp-2 ${isSelected ? 'text-white dark:text-neutral-900 font-semibold' : 'text-ink-primary dark:text-ink-dark'}`}>
                   {ind.name}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
         {/* Selected Industry Deep-Dive Card */}
-        <div className="rounded-3xl bg-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong p-6 sm:p-8 shadow-spatial text-left">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-hairline-light dark:border-hairline-dark">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark flex items-center justify-center shrink-0">
-                <selectedIndustry.icon className="w-5 h-5 text-brand-clay" />
-              </div>
-              <div>
-                <h3 className="text-lg sm:text-xl font-semibold text-ink-primary-light dark:text-ink-primary-dark">
-                  {selectedIndustry.name} Intelligence Package
-                </h3>
-                <p className="text-xs text-ink-secondary-light dark:text-ink-secondary-dark mt-0.5">
-                  {selectedIndustry.tagline}
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href={`/workspace?prompt=${encodeURIComponent(selectedIndustry.samplePrompt)}`}
-              className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 btn-tactile"
+        <div className="rounded-3xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark p-6 sm:p-8 shadow-spatial text-left overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedIndustry.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
-              <span>Launch this Workflow</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
-            
-            {/* Column 1: Core Domain KPIs */}
-            <div className="space-y-3">
-              <span className="text-xs font-mono uppercase tracking-wider text-ink-muted-light dark:text-ink-muted-dark font-semibold flex items-center gap-1.5">
-                <TrendingUp className="w-3.5 h-3.5 text-brand-clay" />
-                <span>Primary Benchmark KPIs</span>
-              </span>
-              <div className="space-y-2">
-                {selectedIndustry.coreKpis.map((kpi, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs font-medium text-ink-primary-light dark:text-ink-primary-dark flex items-center justify-between">
-                    <span>{kpi}</span>
-                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">Formula Linked</span>
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-hairline-light dark:border-hairline-dark">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-canvas-warm dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark flex items-center justify-center shrink-0">
+                    <selectedIndustry.icon className="w-5 h-5 text-brand-clay" />
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Column 2: Governance & Regulation Context */}
-            <div className="space-y-3">
-              <span className="text-xs font-mono uppercase tracking-wider text-ink-muted-light dark:text-ink-muted-dark font-semibold flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                <span>Regulatory Grounding</span>
-              </span>
-              <div className="space-y-2">
-                {selectedIndustry.regulations.map((reg, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs text-ink-secondary-light dark:text-ink-secondary-dark flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-                    <span>{reg}</span>
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-semibold text-ink-primary dark:text-ink-dark">
+                      {selectedIndustry.name} Intelligence Package
+                    </h3>
+                    <p className="text-xs text-ink-secondary dark:text-neutral-400 mt-0.5 font-normal">
+                      {selectedIndustry.tagline}
+                    </p>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* Column 3: Specialized Deliverables */}
-            <div className="space-y-3">
-              <span className="text-xs font-mono uppercase tracking-wider text-ink-muted-light dark:text-ink-muted-dark font-semibold flex items-center gap-1.5">
-                <FileCheck2 className="w-3.5 h-3.5 text-brand-ochre" />
-                <span>Native Deliverables</span>
-              </span>
-              <div className="space-y-2">
-                {selectedIndustry.deliverables.map((deliv, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs font-medium text-ink-primary-light dark:text-ink-primary-dark flex items-center justify-between">
-                    <span>{deliv}</span>
-                    <span className="text-[10px] text-ink-muted-light dark:text-ink-muted-dark font-mono">Office Native</span>
+                <Link
+                  href={`/workspace?prompt=${encodeURIComponent(selectedIndustry.samplePrompt)}`}
+                  className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:hover:bg-neutral-200 dark:text-neutral-900 text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 shadow-xs"
+                >
+                  <span>Launch this Workflow</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+                
+                {/* Column 1: Core Domain KPIs */}
+                <div className="space-y-3">
+                  <span className="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-brand-clay" />
+                    <span>Primary Benchmark KPIs</span>
+                  </span>
+                  <div className="space-y-2">
+                    {selectedIndustry.coreKpis.map((kpi, idx) => (
+                      <div key={idx} className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs font-medium text-ink-primary dark:text-ink-dark flex items-center justify-between">
+                        <span>{kpi}</span>
+                        <span className="text-[10px] font-mono text-brand-forest">Formula Linked</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-          </div>
+                {/* Column 2: Governance & Regulation Context */}
+                <div className="space-y-3">
+                  <span className="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand-azure" />
+                    <span>Regulatory Grounding</span>
+                  </span>
+                  <div className="space-y-2">
+                    {selectedIndustry.regulations.map((reg, idx) => (
+                      <div key={idx} className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs text-ink-secondary dark:text-neutral-300 flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-azure shrink-0" />
+                        <span>{reg}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 3: Specialized Deliverables */}
+                <div className="space-y-3">
+                  <span className="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold flex items-center gap-1.5">
+                    <FileCheck2 className="w-3.5 h-3.5 text-brand-ochre" />
+                    <span>Native Deliverables</span>
+                  </span>
+                  <div className="space-y-2">
+                    {selectedIndustry.deliverables.map((deliv, idx) => (
+                      <div key={idx} className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs font-medium text-ink-primary dark:text-ink-dark flex items-center justify-between">
+                        <span>{deliv}</span>
+                        <span className="text-[10px] text-ink-muted font-mono">Office Native</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, Sparkles, ArrowRight, Table, Presentation, FileText, GitBranch, Layers } from 'lucide-react';
 
 export interface WorkflowTemplate {
@@ -105,8 +106,6 @@ export const TemplateLauncherModal: React.FC<TemplateLauncherModalProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
-  if (!isOpen) return null;
-
   const categories = ['All', 'Strategy', 'Finance', 'Growth', 'Operations', 'Governance'];
 
   const filtered = WORKFLOW_TEMPLATES.filter(tpl => {
@@ -128,123 +127,155 @@ export const TemplateLauncherModal: React.FC<TemplateLauncherModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-primary/50 dark:bg-black/70 backdrop-blur-xs transition-opacity animate-in fade-in duration-150">
-      <div 
-        className="w-full max-w-3xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-2xl shadow-floating overflow-hidden flex flex-col max-h-[85vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-brand-clay/10 text-brand-clay flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-ink-primary dark:text-ink-dark">
-                Business Workflow & Deliverable Templates
-              </h2>
-              <p className="text-[11px] text-ink-muted">
-                Pre-configured institutional models, pitch decks, executive briefs, and architectures.
-              </p>
-            </div>
-          </div>
-          <button
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Solid Opaque Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             onClick={onClose}
-            className="p-1 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
-            aria-label="Close modal"
+            className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+          />
+
+          {/* Modal Container - Solid 100% Opaque Surface */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 16 }}
+            transition={{ type: "spring", stiffness: 350, damping: 28 }}
+            className="w-full max-w-3xl bg-white dark:bg-neutral-900 border border-hairline-light dark:border-hairline-dark rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10 relative"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Search & Filters */}
-        <div className="px-6 py-3 border-b border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="text"
-              placeholder="Search templates, inputs, formulas..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay transition-colors"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors shrink-0 ${
-                  selectedCategory === cat
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
-                    : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Template List */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-3">
-          {filtered.length === 0 ? (
-            <div className="text-center py-12 text-ink-muted text-xs">
-              No matching workflow templates found.
-            </div>
-          ) : (
-            filtered.map((tpl) => (
-              <div
-                key={tpl.id}
-                className="p-4 rounded-xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark hover:border-brand-clay/30 hover:shadow-spatial transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
-              >
-                <div className="space-y-1.5 flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-canvas-warm dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-ink-secondary">
-                      {getDeliverableIcon(tpl.deliverableType)}
-                      <span>{tpl.deliverableLabel}</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-ink-muted uppercase">
-                      {tpl.category}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xs font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
-                    {tpl.title}
-                  </h3>
-
-                  <p className="text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                    {tpl.description}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-ink-muted">
-                    <span className="font-semibold text-ink-secondary">Inputs:</span>
-                    {tpl.inputsRequired.map((inp, idx) => (
-                      <span key={idx} className="bg-canvas-warm dark:bg-neutral-900 px-1.5 py-0.5 rounded">
-                        {inp}
-                      </span>
-                    ))}
-                  </div>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-brand-clay/10 text-brand-clay flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
                 </div>
-
-                <div className="shrink-0">
-                  <button
-                    onClick={() => {
-                      onLaunchTemplate(tpl);
-                      onClose();
-                    }}
-                    className="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                  >
-                    <span>Launch Workflow</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
+                <div>
+                  <h2 className="text-sm font-semibold text-ink-primary dark:text-ink-dark">
+                    Business Workflow & Deliverable Templates
+                  </h2>
+                  <p className="text-[11px] text-ink-muted">
+                    Pre-configured institutional models, pitch decks, executive briefs, and architectures.
+                  </p>
                 </div>
               </div>
-            ))
-          )}
+              <button
+                onClick={onClose}
+                className="p-1 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Search & Filters */}
+            <div className="px-6 py-3 border-b border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col sm:flex-row gap-3 items-center justify-between">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="text"
+                  placeholder="Search templates, inputs, formulas..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay transition-colors"
+                />
+              </div>
+
+              <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+                {categories.map((cat) => {
+                  const isSelected = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`relative px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors shrink-0 isolate ${
+                        isSelected
+                          ? 'text-white dark:text-neutral-900 font-semibold'
+                          : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
+                      }`}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="activeModalCategoryPill"
+                          className="absolute inset-0 bg-neutral-900 dark:bg-neutral-100 rounded-md z-0 shadow-xs"
+                          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                        />
+                      )}
+                      <span className="relative z-10">{cat}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Template List */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
+              {filtered.length === 0 ? (
+                <div className="text-center py-12 text-ink-muted text-xs">
+                  No matching workflow templates found.
+                </div>
+              ) : (
+                filtered.map((tpl) => (
+                  <motion.div
+                    key={tpl.id}
+                    whileHover={{ y: -2 }}
+                    className="p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark hover:border-brand-clay/30 hover:shadow-spatial transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                  >
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-canvas-warm dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-ink-secondary dark:text-neutral-300">
+                          {getDeliverableIcon(tpl.deliverableType)}
+                          <span>{tpl.deliverableLabel}</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-ink-muted uppercase">
+                          {tpl.category}
+                        </span>
+                      </div>
+
+                      <h3 className="text-xs font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
+                        {tpl.title}
+                      </h3>
+
+                      <p className="text-[11px] text-ink-muted line-clamp-2 leading-relaxed font-normal">
+                        {tpl.description}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-ink-muted">
+                        <span className="font-semibold text-ink-secondary dark:text-neutral-400">Inputs:</span>
+                        {tpl.inputsRequired.map((inp, idx) => (
+                          <span key={idx} className="bg-canvas-warm dark:bg-neutral-900 px-1.5 py-0.5 rounded font-mono">
+                            {inp}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0">
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                          onLaunchTemplate(tpl);
+                          onClose();
+                        }}
+                        className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-xs"
+                      >
+                        <span>Launch Workflow</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 };

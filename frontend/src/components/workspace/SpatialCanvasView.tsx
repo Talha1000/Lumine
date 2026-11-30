@@ -1,19 +1,18 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
   Sliders,
   TrendingUp,
   Table,
   Presentation,
-  FileText,
   Download,
   RefreshCw,
   Layers,
   ChevronRight,
-  CheckCircle2,
-  Cpu
+  CheckCircle2
 } from 'lucide-react';
 import { api } from '../../lib/api';
 
@@ -149,7 +148,12 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
     <div className="flex-1 bg-spatial-grid bg-canvas-warm/30 dark:bg-canvas-dark/60 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
       
       {/* Top Banner: Spatial Connected Objects Overview */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-hairline-light dark:border-hairline-dark bg-surface-white/90 dark:bg-surface-dark/90 backdrop-blur-md shadow-xs">
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white/90 dark:bg-surface-dark/90 backdrop-blur-md shadow-xs"
+      >
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-brand-clay/10 text-brand-clay flex items-center justify-center">
             <Layers className="w-4 h-4" />
@@ -174,21 +178,23 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               {exportNotice}
             </span>
           )}
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => {
               setSalesReps(14);
               setQuotaPerRep(750000);
               setChurnRate(4.5);
               setTierMultiplier(1.2);
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark text-[11px] text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors flex items-center gap-1.5"
+            className="px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark text-[11px] text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors flex items-center gap-1.5 shadow-xs"
             title="Reset to default baseline assumptions"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Reset Baseline</span>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Grid of Interconnected Spatial Objects */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -197,7 +203,11 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
         <div className="lg:col-span-5 space-y-6">
           
           {/* Objective Block */}
-          <div className="p-5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-3">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.15 }}
+            className="p-5 rounded-3xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-3"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-brand-clay" />
@@ -210,23 +220,29 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               value={customGoal}
               onChange={(e) => setCustomGoal(e.target.value)}
               rows={2}
-              className="w-full text-xs p-2.5 rounded-lg border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay resize-none"
+              className="w-full text-xs p-2.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark text-ink-primary dark:text-ink-dark focus:outline-hidden focus:border-brand-clay resize-none"
               placeholder="Define current corporate strategic objective..."
             />
 
             {onSendToConversation && (
-              <button
+              <motion.button
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => onSendToConversation(`Analyze this strategic objective: ${customGoal} with ${salesReps} sales reps at ${formatCurrency(quotaPerRep)} quota.`)}
-                className="w-full py-1.5 text-[11px] font-medium text-brand-clay hover:bg-brand-clay/5 rounded-md border border-brand-clay/20 transition-colors flex items-center justify-center gap-1"
+                className="w-full py-1.5 text-[11px] font-medium text-brand-clay hover:bg-brand-clay/5 rounded-lg border border-brand-clay/20 transition-colors flex items-center justify-center gap-1"
               >
                 <span>Feed Objective into AI Reasoning Engine</span>
                 <ChevronRight className="w-3 h-3" />
-              </button>
+              </motion.button>
             )}
-          </div>
+          </motion.div>
 
           {/* Natural Language Formula Assumptions Block */}
-          <div className="p-5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.15 }}
+            className="p-5 rounded-3xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
                 <Sliders className="w-3.5 h-3.5 text-brand-ochre" />
@@ -236,7 +252,7 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
             </div>
 
             {/* Formula Pill Banner */}
-            <div className="p-2.5 rounded-lg bg-canvas-warm/70 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs">
+            <div className="p-2.5 rounded-xl bg-canvas-warm/70 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-xs">
               <span className="text-[10px] text-ink-muted block font-mono mb-1">Cell-Free Natural Language Formula:</span>
               <div className="font-mono text-[11px] text-brand-clay font-semibold">
                 Net_ARR = (Sales_Reps × Quota × Tier_Mult) × (1 - Churn)
@@ -248,8 +264,8 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               {/* Slider 1: Sales Reps */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-ink-secondary">Sales Rep Headcount:</span>
-                  <span className="font-mono font-semibold text-ink-primary dark:text-ink-dark">{salesReps} Reps</span>
+                  <span className="text-ink-secondary dark:text-neutral-300">Sales Rep Headcount:</span>
+                  <span className="font-mono font-semibold text-brand-clay">{salesReps} Reps</span>
                 </div>
                 <input
                   type="range"
@@ -269,8 +285,8 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               {/* Slider 2: Quota per Rep */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-ink-secondary">Annual Quota per Rep:</span>
-                  <span className="font-mono font-semibold text-ink-primary dark:text-ink-dark">{formatCurrency(quotaPerRep)}</span>
+                  <span className="text-ink-secondary dark:text-neutral-300">Annual Quota per Rep:</span>
+                  <span className="font-mono font-semibold text-brand-ochre">{formatCurrency(quotaPerRep)}</span>
                 </div>
                 <input
                   type="range"
@@ -291,8 +307,8 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               {/* Slider 3: Churn Rate */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-ink-secondary">Annual Logo Churn:</span>
-                  <span className="font-mono font-semibold text-ink-primary dark:text-ink-dark">{churnRate.toFixed(1)}%</span>
+                  <span className="text-ink-secondary dark:text-neutral-300">Annual Logo Churn:</span>
+                  <span className="font-mono font-semibold text-brand-forest">{churnRate.toFixed(1)}%</span>
                 </div>
                 <input
                   type="range"
@@ -310,37 +326,52 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
                 </div>
               </div>
 
-              {/* Slider 4: Tier Multiplier */}
+              {/* Slider 4: Tier Multiplier with Animated Pill */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-ink-secondary">Pricing Tier Multiplier:</span>
+                  <span className="text-ink-secondary dark:text-neutral-300">Pricing Tier Multiplier:</span>
                   <span className="font-mono font-semibold text-ink-primary dark:text-ink-dark">{tierMultiplier.toFixed(1)}x</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  {[1.0, 1.2, 1.5].map((mult) => (
-                    <button
-                      key={mult}
-                      onClick={() => setTierMultiplier(mult)}
-                      className={`py-1.5 text-xs font-mono rounded-lg border transition-all ${
-                        tierMultiplier === mult
-                          ? 'border-brand-clay bg-brand-clay/10 text-brand-clay font-bold'
-                          : 'border-hairline-light dark:border-hairline-dark text-ink-muted hover:border-ink-secondary'
-                      }`}
-                    >
-                      {mult === 1.0 ? '1.0x Core' : mult === 1.2 ? '1.2x Pro' : '1.5x Ent'}
-                    </button>
-                  ))}
+                  {[1.0, 1.2, 1.5].map((mult) => {
+                    const isSelected = tierMultiplier === mult;
+                    return (
+                      <button
+                        key={mult}
+                        type="button"
+                        onClick={() => setTierMultiplier(mult)}
+                        className={`relative py-1.5 text-xs font-mono rounded-xl border transition-colors z-10 ${
+                          isSelected
+                            ? 'border-brand-clay text-brand-clay font-bold'
+                            : 'border-hairline-light dark:border-hairline-dark text-ink-muted hover:border-ink-secondary'
+                        }`}
+                      >
+                        {isSelected && (
+                          <motion.div
+                            layoutId="activeTierMultiplierPill"
+                            className="absolute inset-0 bg-brand-clay/10 rounded-xl -z-10"
+                            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                          />
+                        )}
+                        <span>{mult === 1.0 ? '1.0x Core' : mult === 1.2 ? '1.2x Pro' : '1.5x Ent'}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* CARD 2: Real-time Multi-Year Trajectory & Linked Deliverables (Cols 6-12) */}
         <div className="lg:col-span-7 space-y-6">
           
           {/* Visual Trajectory Object */}
-          <div className="p-5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.15 }}
+            className="p-5 rounded-3xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-brand-forest" />
@@ -351,19 +382,19 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
 
             {/* KPI Badges */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
+              <div className="p-3 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
                 <span className="text-[10px] text-ink-muted block uppercase font-mono">Year 1 Net ARR</span>
                 <span className="text-base sm:text-lg font-bold font-mono text-ink-primary dark:text-ink-dark">
                   {formatCurrency(calculations.netArrY1)}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
+              <div className="p-3 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
                 <span className="text-[10px] text-ink-muted block uppercase font-mono">CAC Payback</span>
                 <span className="text-base sm:text-lg font-bold font-mono text-brand-forest">
                   {calculations.cacPaybackMonths} mo
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
+              <div className="p-3 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
                 <span className="text-[10px] text-ink-muted block uppercase font-mono">Rule of 40</span>
                 <span className="text-base sm:text-lg font-bold font-mono text-brand-clay">
                   {calculations.ruleOf40Score}%
@@ -371,8 +402,8 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               </div>
             </div>
 
-            {/* Dynamic Multi-Year Bar & Trajectory Chart */}
-            <div className="p-4 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/30 dark:bg-canvas-dark/60">
+            {/* Dynamic Multi-Year Bar & Trajectory Chart with Spring Animation */}
+            <div className="p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/30 dark:bg-canvas-dark/60">
               <div className="h-44 flex items-end justify-between gap-4 px-4 pb-2 border-b border-hairline-light dark:border-hairline-dark">
                 
                 {/* Year 1 */}
@@ -380,10 +411,14 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
                   <span className="text-[11px] font-mono font-semibold text-brand-clay">
                     {formatCurrency(calculations.netArrY1)}
                   </span>
-                  <div
-                    className="w-full bg-brand-clay/80 rounded-t-lg transition-all duration-300 group-hover:bg-brand-clay"
-                    style={{ height: `${Math.min(100, Math.max(25, (calculations.netArrY1 / 40000000) * 100))}%` }}
-                  />
+                  <div className="w-full h-full flex items-end">
+                    <motion.div
+                      className="w-full bg-brand-clay/80 rounded-t-xl transition-colors group-hover:bg-brand-clay"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${Math.min(100, Math.max(25, (calculations.netArrY1 / 40000000) * 100))}%` }}
+                      transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                    />
+                  </div>
                   <span className="text-[10px] font-mono text-ink-muted">Year 1</span>
                 </div>
 
@@ -392,10 +427,14 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
                   <span className="text-[11px] font-mono font-semibold text-brand-ochre">
                     {formatCurrency(calculations.netArrY2)}
                   </span>
-                  <div
-                    className="w-full bg-brand-ochre/80 rounded-t-lg transition-all duration-300 group-hover:bg-brand-ochre"
-                    style={{ height: `${Math.min(100, Math.max(40, (calculations.netArrY2 / 40000000) * 100))}%` }}
-                  />
+                  <div className="w-full h-full flex items-end">
+                    <motion.div
+                      className="w-full bg-brand-ochre/80 rounded-t-xl transition-colors group-hover:bg-brand-ochre"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${Math.min(100, Math.max(40, (calculations.netArrY2 / 40000000) * 100))}%` }}
+                      transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                    />
+                  </div>
                   <span className="text-[10px] font-mono text-ink-muted">Year 2</span>
                 </div>
 
@@ -404,10 +443,14 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
                   <span className="text-[11px] font-mono font-semibold text-brand-forest">
                     {formatCurrency(calculations.netArrY3)}
                   </span>
-                  <div
-                    className="w-full bg-brand-forest/80 rounded-t-lg transition-all duration-300 group-hover:bg-brand-forest"
-                    style={{ height: `${Math.min(100, Math.max(60, (calculations.netArrY3 / 40000000) * 100))}%` }}
-                  />
+                  <div className="w-full h-full flex items-end">
+                    <motion.div
+                      className="w-full bg-brand-forest/80 rounded-t-xl transition-colors group-hover:bg-brand-forest"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${Math.min(100, Math.max(60, (calculations.netArrY3 / 40000000) * 100))}%` }}
+                      transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                    />
+                  </div>
                   <span className="text-[10px] font-mono text-ink-muted">Year 3 (Scale)</span>
                 </div>
 
@@ -418,10 +461,14 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
                 <span>Linked Status: In Sync</span>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Linked Deliverable Artifacts Block */}
-          <div className="p-5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.15 }}
+            className="p-5 rounded-3xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark shadow-spatial space-y-4"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
                 <Table className="w-3.5 h-3.5 text-brand-azure" />
@@ -430,61 +477,65 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               <span className="text-[10px] text-ink-muted font-mono">OBJECT_ID: #ARTIFACTS-LINKED</span>
             </div>
 
-            <p className="text-xs text-ink-secondary leading-relaxed">
+            <p className="text-xs text-ink-secondary dark:text-neutral-400 leading-relaxed font-normal">
               These genuine office documents carry live mathematical links to the model above. Generate and download native OpenXML files immediately:
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Deliverable 1: Excel Model */}
-              <div className="p-3.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col justify-between gap-3">
+              <div className="p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <Table className="w-4 h-4" />
                   </div>
                   <div>
                     <h4 className="text-xs font-semibold text-ink-primary dark:text-ink-dark">
                       Financial Model (.xlsx)
                     </h4>
-                    <p className="text-[10px] text-ink-muted mt-0.5">
+                    <p className="text-[10px] text-ink-muted mt-0.5 font-normal">
                       6 tabs with formulas, sensitivity matrix, and hiring ramp.
                     </p>
                   </div>
                 </div>
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => handleExportModel('xlsx')}
                   disabled={isExporting !== null}
-                  className="w-full py-1.5 px-3 rounded-lg bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full py-1.5 px-3 rounded-xl bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-xs"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{isExporting === 'xlsx' ? 'Exporting...' : 'Export Live .xlsx'}</span>
-                </button>
+                </motion.button>
               </div>
 
               {/* Deliverable 2: Pitch Deck */}
-              <div className="p-3.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col justify-between gap-3">
+              <div className="p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark flex flex-col justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                     <Presentation className="w-4 h-4" />
                   </div>
                   <div>
                     <h4 className="text-xs font-semibold text-ink-primary dark:text-ink-dark">
                       Executive Deck (.pptx)
                     </h4>
-                    <p className="text-[10px] text-ink-muted mt-0.5">
+                    <p className="text-[10px] text-ink-muted mt-0.5 font-normal">
                       12 slides widescreen with synchronized trajectory figures.
                     </p>
                   </div>
                 </div>
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => handleExportModel('pptx')}
                   disabled={isExporting !== null}
-                  className="w-full py-1.5 px-3 rounded-lg border border-hairline-light dark:border-hairline-dark text-ink-primary dark:text-ink-dark text-xs font-medium hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full py-1.5 px-3 rounded-xl border border-hairline-light dark:border-hairline-dark text-ink-primary dark:text-ink-dark text-xs font-medium hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-xs"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{isExporting === 'pptx' ? 'Exporting...' : 'Export 16:9 .pptx'}</span>
-                </button>
+                </motion.button>
               </div>
             </div>
 
@@ -492,18 +543,16 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
             {onOpenStudio && (
               <div className="pt-2 flex items-center justify-between text-xs border-t border-hairline-light dark:border-hairline-dark">
                 <span className="text-ink-muted text-[11px]">Need deeper cell-by-cell or slide editing?</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onOpenStudio('sheets')}
-                    className="text-brand-clay hover:underline text-[11px] font-medium"
-                  >
-                    Open Spreadsheet Studio &rarr;
-                  </button>
-                </div>
+                <button
+                  onClick={() => onOpenStudio('sheets')}
+                  className="text-brand-clay hover:underline text-[11px] font-medium"
+                >
+                  Open Spreadsheet Studio &rarr;
+                </button>
               </div>
             )}
 
-          </div>
+          </motion.div>
 
         </div>
 

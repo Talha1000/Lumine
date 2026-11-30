@@ -26,12 +26,12 @@ body {
 
 /* Spatial Canvas Dot-Grid Background */
 .bg-spatial-grid {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 .dark .bg-spatial-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -39,19 +39,25 @@ body {
 .formula-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.55rem;
+  padding: 0.22rem 0.6rem;
   border-radius: 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.03);
   border: 1px solid rgba(0, 0, 0, 0.07);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark .formula-pill {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.formula-pill:hover {
+  border-color: rgba(200, 109, 60, 0.35);
+  background: rgba(200, 109, 60, 0.05);
 }
 
 /* Refined tactile button utilities */
@@ -60,8 +66,94 @@ body {
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.btn-tactile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+}
+
 .btn-tactile:active {
   transform: translateY(1px) scale(0.985);
+}
+
+/* Precision Slider Styling for What-If scenario modeling */
+input[type=range] {
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 20px;
+}
+
+input[type=range]:focus {
+  outline: none;
+}
+
+/* Chrome/Safari track */
+input[type=range]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+.dark input[type=range]::-webkit-slider-runnable-track {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Chrome/Safari thumb */
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #C86D3C;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  margin-top: -5.5px;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark input[type=range]::-webkit-slider-thumb {
+  background: #1e1e24;
+  border: 2px solid #D97706;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+}
+
+input[type=range]:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+  box-shadow: 0 2px 8px rgba(200, 109, 60, 0.35);
+}
+
+input[type=range]:active::-webkit-slider-thumb {
+  transform: scale(1.05);
+}
+
+/* Firefox track */
+input[type=range]::-moz-range-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 9999px;
+}
+
+.dark input[type=range]::-moz-range-track {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Firefox thumb */
+input[type=range]::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #C86D3C;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark input[type=range]::-moz-range-thumb {
+  background: #1e1e24;
+  border: 2px solid #D97706;
 }
 
 /* Custom Ergonomic Scrollbars */
@@ -75,10 +167,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgba(100, 116, 139, 0.5);
 }

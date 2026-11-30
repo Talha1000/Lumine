@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { LumineLogo } from '../brand/LumineLogo';
 import {
   Sparkles,
@@ -13,8 +14,7 @@ import {
   FolderKanban,
   CreditCard,
   ChevronLeft,
-  ChevronRight,
-  Home
+  ChevronRight
 } from 'lucide-react';
 
 export type WorkspaceTabId = 'launcher' | 'docs' | 'decks' | 'sheets' | 'diagrams' | 'analyzer' | 'tools' | 'projects' | 'billing';
@@ -59,20 +59,20 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   ];
 
   return (
-    <aside
-      className={`relative flex flex-col justify-between border-r border-neutral-200/70 dark:border-neutral-800/70 bg-white dark:bg-neutral-950 transition-all duration-200 z-30 shrink-0 ${
-        isCollapsed ? 'w-16' : 'w-60'
-      }`}
+    <motion.aside
+      animate={{ width: isCollapsed ? 68 : 240 }}
+      transition={{ type: "spring", stiffness: 350, damping: 30 }}
+      className="relative flex flex-col justify-between border-r border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-colors z-30 shrink-0 select-none"
     >
       {/* Top Header & Brand */}
       <div>
-        <div className="h-14 flex items-center justify-between px-3.5 border-b border-neutral-100 dark:border-neutral-800/60">
+        <div className="h-14 flex items-center justify-between px-3.5 border-b border-hairline-light dark:border-hairline-dark">
           <Link href="/" className="overflow-hidden flex items-center">
             <LumineLogo size={24} showWordmark={!isCollapsed} />
           </Link>
           <button
             onClick={onToggleCollapse}
-            className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors hidden sm:inline-flex"
+            className="p-1 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-warm dark:hover:bg-neutral-800 transition-colors hidden sm:inline-flex"
             title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             aria-label={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           >
@@ -82,9 +82,9 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
         {/* Bound Project Context Indicator (when selected) */}
         {!isCollapsed && activeProjectName && (
-          <div className="px-3.5 py-2 bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-100 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400 truncate">
-            <span className="text-[10px] text-neutral-400 block font-normal">Active Project</span>
-            <span className="font-medium text-neutral-900 dark:text-white truncate block">{activeProjectName}</span>
+          <div className="px-3.5 py-2 bg-canvas-warm/50 dark:bg-canvas-dark border-b border-hairline-light dark:border-hairline-dark text-xs text-ink-secondary dark:text-neutral-400 truncate">
+            <span className="text-[10px] text-ink-muted block font-normal">Active Project</span>
+            <span className="font-semibold text-ink-primary dark:text-ink-dark truncate block">{activeProjectName}</span>
           </div>
         )}
 
@@ -93,7 +93,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           {/* Main Studios */}
           <div className="space-y-0.5">
             {!isCollapsed && (
-              <div className="px-2.5 py-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500">
+              <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Workspace
               </div>
             )}
@@ -103,14 +103,21 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
+                  className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors z-10 ${
                     isActive
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-900 hover:text-neutral-900 dark:hover:text-white'
+                      ? 'text-white dark:text-neutral-900 font-semibold'
+                      : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white hover:bg-canvas-warm dark:hover:bg-neutral-800/50'
                   }`}
                   title={isCollapsed ? item.label : undefined}
                 >
-                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-neutral-950' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeSidebarNavPill"
+                      className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs -z-10"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-neutral-900' : 'text-brand-clay'}`}>
                     {item.icon}
                   </span>
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -120,9 +127,9 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           </div>
 
           {/* Secondary Nav */}
-          <div className="space-y-0.5 pt-2 border-t border-neutral-100 dark:border-neutral-800/60">
+          <div className="space-y-0.5 pt-2 border-t border-hairline-light dark:border-hairline-dark">
             {!isCollapsed && (
-              <div className="px-2.5 py-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500">
+              <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Management
               </div>
             )}
@@ -132,14 +139,21 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
+                  className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors z-10 ${
                     isActive
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-900 hover:text-neutral-900 dark:hover:text-white'
+                      ? 'text-white dark:text-neutral-900 font-semibold'
+                      : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white hover:bg-canvas-warm dark:hover:bg-neutral-800/50'
                   }`}
                   title={isCollapsed ? item.label : undefined}
                 >
-                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-neutral-950' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeSidebarNavPill"
+                      className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs -z-10"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-neutral-900' : 'text-ink-muted'}`}>
                     {item.icon}
                   </span>
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -151,28 +165,30 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       </div>
 
       {/* Bottom Pinned Credit & Plan Meter */}
-      <div className="p-3 border-t border-neutral-100 dark:border-neutral-800/60 bg-neutral-50/50 dark:bg-neutral-900/30">
+      <div className="p-3 border-t border-hairline-light dark:border-hairline-dark bg-canvas-warm/40 dark:bg-canvas-dark/40">
         {!isCollapsed ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-neutral-500 dark:text-neutral-400">Monthly Credits</span>
-              <span className="font-medium text-neutral-900 dark:text-white">
+              <span className="text-ink-muted">Monthly Credits</span>
+              <span className="font-semibold text-ink-primary dark:text-ink-dark font-mono">
                 {creditsRemaining} / 25
               </span>
             </div>
             <div className="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
-              <div
-                className="bg-neutral-900 dark:bg-neutral-100 h-full rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(100, (creditsRemaining / 25) * 100)}%` }}
+              <motion.div
+                className="bg-brand-clay dark:bg-brand-ochre h-full rounded-full"
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(100, (creditsRemaining / 25) * 100)}%` }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
               />
             </div>
           </div>
         ) : (
           <div className="flex justify-center" title={`${creditsRemaining} credits remaining`}>
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="w-2 h-2 rounded-full bg-brand-forest animate-pulse" />
           </div>
         )}
       </div>
-    </aside>
+    </motion.aside>
   );
 };

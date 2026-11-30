@@ -2,17 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import {
-  Sparkles,
-  ArrowRight,
-  Search,
-  Table,
-  Presentation,
-  FileText,
-  GitBranch,
-  Layers,
-  Filter
-} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, ArrowRight, Table, Presentation, FileText, GitBranch, Sparkles } from 'lucide-react';
 
 interface TemplateItem {
   id: string;
@@ -27,54 +18,54 @@ interface TemplateItem {
 
 const TEMPLATES: TemplateItem[] = [
   {
-    id: 'series-a-runway',
-    title: 'Series A GTM Capacity & Runway Modeler',
+    id: 'saas-capacity-model',
+    title: 'SaaS 3-Year ARR & Quota Capacity Model',
     category: 'Finance',
-    description: 'Dynamic financial model calculating headcount ramp, quota attainment, net logo churn, and cash runway projections.',
-    produces: 'Excel Model (.xlsx) + 12-Slide Pitch Deck (.pptx)',
-    inputsRequired: 'Current cash balance, monthly gross burn, sales rep headcount, and target quota.',
-    capabilitiesUsed: ['Financial Modeler', 'Presentation Studio', 'Pandas Engine'],
-    launchPrompt: 'Build a Series A GTM sales capacity and 24-month cash runway projection model with 3 hiring scenarios'
-  },
-  {
-    id: 'saas-unit-economics',
-    title: 'B2B SaaS Cohort Retention & Unit Economics',
-    category: 'Growth',
-    description: 'Calculates CAC payback velocity, Net Revenue Retention (NRR), LTV:CAC ratios, and gross margin by customer tier.',
-    produces: 'Cohort Spreadsheets (.xlsx) + Executive Strategy Memo (.docx)',
-    inputsRequired: 'Monthly acquisition spend, customer signup cohorts, monthly recurring revenue, churn.',
-    capabilitiesUsed: ['Data Analyzer', 'Document Studio', 'Empirical Benchmarks'],
-    launchPrompt: 'Analyze B2B SaaS cohort retention and unit economics with 130% NRR expansion assumptions'
-  },
-  {
-    id: 'ma-lbo-diligence',
-    title: 'M&A Buyout & Debt Covenant Underwriting',
-    category: 'Finance',
-    description: 'Multi-tranche leveraged buyout model evaluating senior debt service coverage, mezzanine interest, and IRR waterfall.',
-    produces: 'LBO Pro-Forma (.xlsx) + Board Approval Deck (.pptx)',
-    inputsRequired: 'Target EBITDA, purchase price multiple, senior leverage multiple, exit cap rate.',
+    description: 'Dynamic three-statement SaaS revenue waterfall with cohort expansion, quota capacity tiers, and live sensitivity sliders.',
+    produces: 'Financial Model (.xlsx) + Investor Slide (.pptx)',
+    inputsRequired: 'AE headcount ramp, average annual quota, gross margin, logo churn rate.',
     capabilitiesUsed: ['Financial Modeler', 'Presentation Studio'],
-    launchPrompt: 'Create an LBO financial model with senior debt covenants and 5-year IRR sensitivity matrix'
+    launchPrompt: 'Construct a 3-year SaaS Net ARR capacity and revenue waterfall model with cohort expansion and hiring ramp'
   },
   {
-    id: 'soc2-security-architecture',
-    title: 'SOC 2 Type II Cloud Infrastructure Topology',
-    category: 'Governance',
-    description: 'End-to-end security architecture mapping client edge, API gateway, multi-tenant databases, and encryption boundaries.',
-    produces: 'Vector System Diagram (.svg) + Compliance Architecture Memo (.docx)',
-    inputsRequired: 'Cloud provider services, authentication providers, data storage layers.',
-    capabilitiesUsed: ['Diagram Studio', 'Document Studio'],
-    launchPrompt: 'Generate a SOC 2 Type II compliant cloud microservices security architecture diagram and audit memo'
+    id: 'lbo-valuation-memo',
+    title: 'M&A Valuation & Debt Covenant Stress-Test',
+    category: 'Finance',
+    description: 'Institutional-grade leveraged buyout analysis evaluating debt tranches, interest coverage covenants, and returns sensitivity tables.',
+    produces: 'Multi-Tranche Model (.xlsx) + Underwriting Memo (.docx)',
+    inputsRequired: 'Target TTM EBITDA, entry multiple, debt leverage ratio, capex requirements.',
+    capabilitiesUsed: ['Financial Modeler', 'Document Studio'],
+    launchPrompt: 'Build an institutional M&A valuation and LBO model with 1.35x DSCR debt covenants and returns sensitivity matrix'
   },
   {
-    id: 'commercial-due-diligence',
-    title: 'Commercial Due Diligence Strategy Report',
+    id: 'series-b-pitch',
+    title: 'Institutional Series B Investor Pitch Deck',
     category: 'Strategy',
-    description: 'Institutional-grade market sizing, competitive landscape comparison, and customer interview synthesis.',
-    produces: 'Executive Due Diligence Report (.docx) + Executive Summary Deck (.pptx)',
-    inputsRequired: 'Target company industry, core product line, competitive set, market growth rates.',
-    capabilitiesUsed: ['Document Studio', 'Presentation Creator', 'SEC Grounding'],
-    launchPrompt: 'Draft a commercial due diligence report for an enterprise workflow automation acquisition'
+    description: '12-slide venture capital deck formatted in native 16:9 widescreen PowerPoint with structured problem, traction, and market architecture.',
+    produces: '16:9 Presentation (.pptx) + Executive Summary (.docx)',
+    inputsRequired: 'ARR traction, net retention rate, customer acquisition payback, funding ask.',
+    capabilitiesUsed: ['Presentation Studio', 'Visual Architect'],
+    launchPrompt: 'Create a 12-slide institutional Series B pitch deck highlighting $15M ARR milestone, 138% net retention, competitive moat, and $50M growth plan'
+  },
+  {
+    id: 'soc2-cloud-topology',
+    title: 'Enterprise SOC 2 Zero-Trust Cloud Architecture',
+    category: 'Governance',
+    description: 'Complete multi-tier enterprise architecture blueprint illustrating KMS encryption, IAM policy enforcement, and audit telemetry.',
+    produces: 'Vector Architecture (.svg) + Compliance Memo (.docx)',
+    inputsRequired: 'Cloud provider, VPC boundaries, identity provider, KMS encryption strategy.',
+    capabilitiesUsed: ['Visual Architect', 'Document Studio'],
+    launchPrompt: 'Produce an enterprise SOC 2 Type II compliant cloud security topology diagram highlighting microsegmentation, AWS/GCP KMS envelope encryption, and telemetry sinks'
+  },
+  {
+    id: 'clinical-trial-budget',
+    title: 'Phase II Clinical Protocol & Site Budget Plan',
+    category: 'Governance',
+    description: 'Executive clinical study protocol document with investigator grants, site monitoring milestones, patient retention budgets, and FDA 21 CFR compliance.',
+    produces: 'Clinical Protocol (.docx) + Site Budget (.xlsx)',
+    inputsRequired: 'Patient cohort size, investigator site count, monitoring cycle frequency.',
+    capabilitiesUsed: ['Document Studio', 'Financial Modeler'],
+    launchPrompt: 'Draft an executive Phase II clinical trial budget and protocol governance brief with patient enrollment schedules, investigator milestone grants, and FDA 21 CFR compliance notes'
   },
   {
     id: 'supply-chain-capex',
@@ -108,46 +99,63 @@ export const TemplateDiscoverySection: React.FC = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-10 text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-3xl mb-10 text-left"
+        >
           <span className="text-xs font-mono uppercase tracking-wider text-brand-clay font-semibold block mb-2">
             Instant Workflows
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-ink-primary-light dark:text-ink-primary-dark leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-ink-primary dark:text-ink-dark leading-tight">
             Start from proven institutional templates. Customize everything.
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-ink-secondary-light dark:text-ink-secondary-dark leading-relaxed">
+          <p className="mt-4 text-base sm:text-lg text-ink-secondary dark:text-neutral-400 leading-relaxed font-normal">
             Every template in Lumine is connected directly to genuine computational models, structured presentations, and formal documents. No generic placeholders.
           </p>
-        </div>
+        </motion.div>
 
         {/* Filter and Search Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap gap-1.5 p-1 rounded-2xl bg-canvas-light-subtle dark:bg-canvas-dark-subtle border border-hairline-light dark:border-hairline-dark">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                  selectedCategory === cat
-                    ? 'bg-white dark:bg-neutral-800 text-ink-primary-light dark:text-ink-primary-dark shadow-subtle'
-                    : 'text-ink-secondary-light dark:text-ink-secondary-dark hover:text-ink-primary-light'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Category Tabs with Animated Pill */}
+          <div className="flex flex-wrap gap-1 p-1 rounded-2xl bg-canvas-warm/70 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`relative px-3 py-1.5 rounded-xl text-xs font-medium transition-colors isolate ${
+                    isSelected
+                      ? 'text-white dark:text-neutral-950 font-semibold'
+                      : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.div
+                      layoutId="activeTemplateCategoryPill"
+                      className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs z-0"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search Box */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-ink-muted-light dark:text-ink-muted-dark absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search templates & models..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong text-ink-primary-light dark:text-ink-primary-dark placeholder-ink-muted-light focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+              className="w-full text-xs pl-8 pr-3 py-2 rounded-xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-ink-primary dark:text-ink-dark placeholder-ink-muted focus:outline-hidden focus:border-brand-clay"
             />
           </div>
         </div>
@@ -155,42 +163,43 @@ export const TemplateDiscoverySection: React.FC = () => {
         {/* Template Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-left">
           {filteredTemplates.map((tpl) => (
-            <div
+            <motion.div
               key={tpl.id}
-              className="p-6 rounded-3xl bg-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong hover:border-neutral-400 dark:hover:border-neutral-600 transition-all shadow-card flex flex-col justify-between group"
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
+              className="p-6 rounded-3xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/40 transition-colors shadow-spatial flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-neutral-100 dark:bg-neutral-800 text-ink-secondary-light dark:text-ink-secondary-dark border border-hairline-light dark:border-hairline-dark">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-canvas-warm dark:bg-neutral-800 text-ink-secondary dark:text-neutral-400 border border-hairline-light dark:border-hairline-dark">
                     {tpl.category}
                   </span>
-                  <div className="flex items-center gap-1 text-[10px] text-ink-muted-light dark:text-ink-muted-dark font-mono">
+                  <div className="flex items-center gap-1 text-[10px] text-ink-muted font-mono">
                     {tpl.capabilitiesUsed.join(' · ')}
                   </div>
                 </div>
 
-                <h3 className="text-base font-semibold text-ink-primary-light dark:text-ink-primary-dark group-hover:text-brand-clay transition-colors leading-snug">
+                <h3 className="text-base font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors leading-snug">
                   {tpl.title}
                 </h3>
-                <p className="text-xs text-ink-secondary-light dark:text-ink-secondary-dark mt-2 leading-relaxed">
+                <p className="text-xs text-ink-secondary dark:text-neutral-400 mt-2 leading-relaxed font-normal">
                   {tpl.description}
                 </p>
 
                 {/* Outputs & Inputs Metadata */}
                 <div className="mt-4 pt-3 border-t border-hairline-light dark:border-hairline-dark space-y-2 text-[11px]">
                   <div>
-                    <span className="font-mono text-[10px] text-ink-muted-light dark:text-ink-muted-dark block">
+                    <span className="font-mono text-[10px] text-ink-muted block">
                       DELIVERABLE PRODUCED:
                     </span>
-                    <span className="font-medium text-ink-primary-light dark:text-ink-primary-dark">
+                    <span className="font-medium text-ink-primary dark:text-ink-dark">
                       {tpl.produces}
                     </span>
                   </div>
                   <div>
-                    <span className="font-mono text-[10px] text-ink-muted-light dark:text-ink-muted-dark block">
+                    <span className="font-mono text-[10px] text-ink-muted block">
                       INPUTS NEEDED:
                     </span>
-                    <span className="text-ink-secondary-light dark:text-ink-secondary-dark">
+                    <span className="text-ink-secondary dark:text-neutral-400 font-normal">
                       {tpl.inputsRequired}
                     </span>
                   </div>
@@ -201,13 +210,13 @@ export const TemplateDiscoverySection: React.FC = () => {
               <div className="mt-5 pt-3 border-t border-hairline-light dark:border-hairline-dark">
                 <Link
                   href={`/workspace?prompt=${encodeURIComponent(tpl.launchPrompt)}`}
-                  className="w-full py-2 px-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 text-ink-primary-light dark:text-ink-primary-dark text-xs font-medium transition-all flex items-center justify-between group/btn"
+                  className="w-full py-2 px-3 rounded-xl bg-canvas-warm dark:bg-neutral-800 hover:bg-neutral-900 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-900 text-ink-primary dark:text-ink-dark text-xs font-medium transition-all flex items-center justify-between group/btn shadow-xs"
                 >
                   <span>Launch Template</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
                 </Link>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
