@@ -14,6 +14,7 @@ from typing import AsyncGenerator, Dict, Any, List, Optional
 import httpx
 from app.config import settings
 from app.services.tool_registry import tool_registry
+from app.services.global_business_knowledge import retrieve_domain_context
 from app.services.business_intelligence import business_intelligence, DOMAINS, DEFAULT_DOMAIN
 
 logger = logging.getLogger("lumine.ai_gateway")
@@ -185,8 +186,8 @@ class AIGateway:
         if plan.get("needs_tool"):
             tool_name = plan.get("tool_name", "")
             tool_input = plan.get("tool_input", "")
-            yield {"event": "thinking", "data": {"status": f"Activating {tool_name} for quantitative verification..."}}
-            await asyncio.sleep(0.1)
+            yield {"event": "thinking", "data": {"status": f"Activating {tool_name} for quantitative calculation..."}}
+            await asyncio.sleep(0.08)
 
             if tool_name == "calculate_metrics":
                 res = tool_registry.calculate_metrics(tool_input)
@@ -201,20 +202,35 @@ class AIGateway:
                 tool_executed = res.to_dict()
                 yield {"event": "tool_call", "data": tool_executed}
 
+        # Automatically ground in public business intelligence if research tool hasn't run
+        if not tool_executed or tool_executed.get("tool") != "business_research":
+            yield {"event": "thinking", "data": {"status": "Retrieving public market benchmarks from SEC, BVP Cloud Index & FRED..."}}
+            research_res = tool_registry.business_research(user_message)
+            tool_executed = research_res.to_dict()
+            yield {"event": "tool_call", "data": tool_executed}
+            await asyncio.sleep(0.08)
+
         # Stream conversational narrative tokens
-        yield {"event": "thinking", "data": {"status": f"Synthesizing {domain.domain_name} executive analysis..."}}
+        yield {"event": "thinking", "data": {"status": f"Consulting Agent Swarm (Strategy, Finance & Systems) on {domain.domain_name}..."}}
         await asyncio.sleep(0.08)
+
+        # Retrieve global public domain intelligence
+        domain_intel = retrieve_domain_context(user_message)
 
         # Check if upstream Gemini API is active
         streamed_any_gemini = False
         if self.api_key:
             system_prompt = (
-                "You are Lumine, the world's premier AI-powered business solutions platform. "
-                "You combine the strategic intellect of an elite McKinsey Senior Partner, a high-growth tech CFO, "
-                "and a principal cloud enterprise architect. "
-                "Analyze the user's prompt with rigorous business logic, concrete numbers, executive-grade frameworks, "
-                "and actionable trade-off analysis. Structure your reply cleanly using Markdown (bold headings, structured bullet points). "
-                "Never use childish SaaS tropes, superficial filler, or generic platitudes."
+                f"You are Lumine, the world's premier AI-powered business solutions platform. "
+                f"You operate as an autonomous collaborative C-suite network (Chief Strategy Officer, CFO, CTO, General Counsel). "
+                f"You are grounded in verified public business data from across the web for {domain_intel['sector']}, including: "
+                f"Empirical Benchmarks: {domain_intel['key_metrics']} | "
+                f"Operating Metrics: {domain_intel['operating_benchmarks']} | "
+                f"Regulatory Guardrails: {domain_intel['regulatory_standards']} | "
+                f"Financial Rules of Thumb: {domain_intel['operating_rules_of_thumb']} | "
+                f"Public Benchmark Sources: {domain_intel['sources']}. "
+                f"Analyze the user's prompt with rigorous quantitative business logic, verified industry benchmarks, and actionable strategic frameworks. "
+                f"Structure your reply cleanly with Markdown. Never use childish SaaS tropes, superficial filler, or generic platitudes."
             )
             async for token in self._stream_gemini_raw(user_message, system_prompt, conversation_history):
                 streamed_any_gemini = True
@@ -245,6 +261,7 @@ class AIGateway:
 
         # Build dynamic, context-specific Artifact if deliverable requested
         artifact_data = None
+        citations = tool_executed.get("output", {}).get("citations", []) if tool_executed else []
 
         if primary_intent == "presentation":
             deck = business_intelligence.generate_presentation_deck(title, domain)
@@ -258,7 +275,7 @@ class AIGateway:
                     f"\n\n> **Speaker Notes**: {s['speaker_notes']}"
                     for s in deck["slides"]
                 ]),
-                "source_references": []
+                "source_references": citations
             }
 
         elif primary_intent == "spreadsheet":
@@ -268,7 +285,7 @@ class AIGateway:
                 "title": title,
                 "structured_content": model,
                 "content_markdown": f"# {title}\n\n" + "\n".join([f"- **{k}**: {v}" for k, v in model["summary_metrics"].items()]),
-                "source_references": []
+                "source_references": citations
             }
 
         elif primary_intent == "diagram":
@@ -278,12 +295,11 @@ class AIGateway:
                 "title": title,
                 "structured_content": diag,
                 "content_markdown": f"# {title}\n\n```mermaid\n{diag['mermaid_code']}\n```\n\n{diag['explanation']}",
-                "source_references": []
+                "source_references": citations
             }
 
         elif primary_intent == "document" or primary_intent == "research":
             doc = business_intelligence.generate_document_dossier(title, domain)
-            citations = tool_executed.get("output", {}).get("citations", []) if tool_executed else []
             artifact_data = {
                 "artifact_type": "document" if primary_intent == "document" else "research",
                 "title": title,

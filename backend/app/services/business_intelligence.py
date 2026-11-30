@@ -205,7 +205,7 @@ class BusinessIntelligenceEngine:
             output_lines.append(f"### Strategic Assessment & Executive Roadmap: **{topic}**\n")
             output_lines.append(
                 f"Addressing **{topic}** within the **{domain.domain_name}** landscape requires a structured execution framework that systematically eliminates market friction while building a defensible competitive moat. "
-                "The following strategic synthesis balances near-term operational velocity with durable enterprise enterprise value creation."
+                "The following strategic synthesis balances near-term operational velocity with durable enterprise value creation."
             )
             output_lines.append("\n#### 1. Structural Market Assessment")
             output_lines.append(

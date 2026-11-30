@@ -14,7 +14,7 @@ async def test_tool_registry_business_research():
     res = tool_registry.business_research("B2B SaaS Growth Rates")
     assert res.success is True
     assert len(res.output["citations"]) > 0
-    assert "gartner.com" in res.output["citations"][0]["url"]
+    assert any("sec.gov" in c["url"] or "bvp.com" in c["url"] or "stlouisfed.org" in c["url"] for c in res.output["citations"])
 
 @pytest.mark.asyncio
 async def test_tool_registry_dataset_analysis():

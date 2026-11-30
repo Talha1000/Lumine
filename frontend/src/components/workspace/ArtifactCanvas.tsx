@@ -506,13 +506,13 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
           </div>
 
           <div className="overflow-x-auto max-h-[500px]">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[720px] text-left border-collapse text-xs">
               <thead className="bg-neutral-100/70 dark:bg-neutral-800/60 sticky top-0 border-b border-neutral-200 dark:border-neutral-700">
                 <tr>
                   {columns.map((col: string, cIdx: number) => (
                     <th
                       key={cIdx}
-                      className="px-4 py-2.5 font-semibold text-neutral-700 dark:text-neutral-300 font-mono tracking-wide border-r border-neutral-200/50 dark:border-neutral-700/50 last:border-r-0"
+                      className="px-4 py-2.5 font-semibold text-neutral-700 dark:text-neutral-300 font-mono tracking-wide border-r border-neutral-200/50 dark:border-neutral-700/50 last:border-r-0 min-w-[130px]"
                     >
                       {col}
                     </th>
@@ -528,7 +528,7 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
                     {row.map((cell: any, cIdx: number) => (
                       <td
                         key={cIdx}
-                        className="px-4 py-2 font-mono text-neutral-800 dark:text-neutral-200 border-r border-neutral-200/40 dark:border-neutral-800/60 last:border-r-0 whitespace-nowrap"
+                        className="px-4 py-2 font-mono text-neutral-800 dark:text-neutral-200 border-r border-neutral-200/40 dark:border-neutral-800/60 last:border-r-0 whitespace-nowrap min-w-[130px]"
                       >
                         {String(cell)}
                       </td>

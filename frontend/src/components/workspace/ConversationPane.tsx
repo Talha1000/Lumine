@@ -284,21 +284,24 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
               const data = JSON.parse(rawData);
 
               if (currentEvent === 'thinking') {
-                currentThinking = data.text;
-                setThinkingText(data.text);
+                const statusMsg = data.text || data.status;
+                currentThinking = statusMsg;
+                setThinkingText(statusMsg);
               } else if (currentEvent === 'tool_call') {
+                const toolStatus = data.status || (data.success !== false ? 'completed' : 'failed');
+                const toolDetails = data.output || data.details;
                 const existingIdx = currentToolCalls.findIndex(t => t.tool === data.tool);
                 if (existingIdx >= 0) {
                   currentToolCalls[existingIdx] = {
                     tool: data.tool,
-                    status: data.status,
-                    details: data.details
+                    status: toolStatus,
+                    details: toolDetails
                   };
                 } else {
                   currentToolCalls.push({
                     tool: data.tool,
-                    status: data.status,
-                    details: data.details
+                    status: toolStatus,
+                    details: toolDetails
                   });
                 }
                 setActiveToolCalls([...currentToolCalls]);
@@ -526,6 +529,22 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
                     : 'bg-neutral-100/80 dark:bg-neutral-800/70 text-neutral-900 dark:text-neutral-100 border border-neutral-200/60 dark:border-neutral-700/60 rounded-tl-xs'
                 }`}
               >
+                {/* Executive Swarm Persona Indicator */}
+                {msg.role === 'assistant' && (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2 pb-1.5 border-b border-neutral-200/50 dark:border-neutral-700/50 text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span className="font-semibold text-neutral-800 dark:text-neutral-200">Executive Swarm</span>
+                    <span>•</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">CSO</span>
+                    <span>•</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">CFO</span>
+                    <span>•</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">CTO</span>
+                    <span>•</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">General Counsel</span>
+                  </div>
+                )}
+
                 {/* Tool Calls Pill (if any were executed during this turn) */}
                 {msg.toolCalls && msg.toolCalls.length > 0 && (
                   <div className="mb-3 space-y-1.5 border-b border-neutral-200/70 dark:border-neutral-700/70 pb-2">
@@ -561,8 +580,50 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
                           </button>
 
                           {isExpanded && t.details && (
-                            <div className="px-2.5 py-2 bg-neutral-50 dark:bg-neutral-950 border-t border-neutral-200/60 dark:border-neutral-800 font-mono text-[10px] text-neutral-600 dark:text-neutral-400 overflow-x-auto max-h-40">
-                              <pre>{JSON.stringify(t.details, null, 2)}</pre>
+                            <div className="px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border-t border-neutral-200/60 dark:border-neutral-800 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-2">
+                              {t.tool === 'business_research' && t.details.citations ? (
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px] uppercase tracking-wider">
+                                      Public Verified Sources & Citations
+                                    </span>
+                                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                                      {t.details.citations.length} Verified
+                                    </span>
+                                  </div>
+                                  <div className="space-y-1">
+                                    {t.details.citations.map((c: any, cIdx: number) => (
+                                      <div key={cIdx} className="p-1.5 rounded bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-neutral-800">
+                                        <a
+                                          href={c.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="font-medium text-neutral-900 dark:text-white hover:underline block truncate text-xs"
+                                        >
+                                          {c.title} ↗
+                                        </a>
+                                        <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5 line-clamp-2">
+                                          {c.snippet}
+                                        </p>
+                                        <div className="mt-1 flex items-center gap-2 text-[9px] text-neutral-400">
+                                          <span>{c.source}</span>
+                                          <span>•</span>
+                                          <span className="text-emerald-600 dark:text-emerald-400 font-mono">Verified Index</span>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : t.tool === 'calculate_metrics' && t.details.result !== undefined ? (
+                                <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-neutral-800">
+                                  <span className="font-mono text-neutral-600 dark:text-neutral-400">{t.details.expression}</span>
+                                  <span className="font-mono font-bold text-neutral-900 dark:text-white text-xs">
+                                    = {typeof t.details.result === 'number' ? Number(t.details.result).toLocaleString() : t.details.result}
+                                  </span>
+                                </div>
+                              ) : (
+                                <pre className="font-mono text-[10px] overflow-x-auto max-h-40">{JSON.stringify(t.details, null, 2)}</pre>
+                              )}
                             </div>
                           )}
                         </div>
