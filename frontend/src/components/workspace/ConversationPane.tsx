@@ -2,19 +2,25 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { api, getAuthToken } from '../../lib/api';
+import { MarkdownRenderer } from '../chat/MarkdownRenderer';
 import {
   Send,
   Square,
-  Sparkles,
   Paperclip,
-  CheckCircle2,
-  Clock,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
+  Check,
+  Copy,
   RotateCcw,
-  Cpu,
+  Edit3,
+  GitFork,
   Search,
+  Pin,
+  Archive,
+  Trash2,
+  Plus,
+  History,
+  X,
+  ExternalLink,
+  Cpu,
   Calculator,
   Database,
   FileText,
@@ -22,30 +28,65 @@ import {
   Table,
   GitBranch,
   BarChart3,
-  Bot,
-  User as UserIcon,
-  Plus,
-  History,
-  X
+  ChevronDown,
+  ChevronRight,
+  Mic,
+  Volume2,
+  Loader2,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export interface ToolCallState {
   tool: string;
-  status: 'executing' | 'complete' | 'failed';
+  status: string;
   details?: any;
+  input?: any;
+}
+
+export interface CitationItem {
+  title: string;
+  url?: string;
+  domain?: string;
+  snippet?: string;
+  provenance?: string;
+  verified_live?: boolean;
+}
+
+export interface AttachmentItem {
+  id?: string;
+  file_id?: string;
+  file_name: string;
+  mime_type: string;
+  file_type?: string;
+  base64_data?: string;
+  preview_text?: string;
 }
 
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
-  thinking?: string;
+  statusText?: string;
   toolCalls?: ToolCallState[];
+  citations?: CitationItem[];
+  attachments?: AttachmentItem[];
   artifactId?: string;
   artifactType?: string;
   artifactTitle?: string;
   suggestedFollowups?: string[];
+  modelId?: string;
+  provider?: string;
+  latencyMs?: number;
+  hasError?: boolean;
   timestamp: string;
+}
+
+interface RuntimeModelOption {
+  id: string;
+  display_name: string;
+  provider: string;
+  tier: string;
+  is_configured: boolean;
 }
 
 interface ConversationPaneProps {
@@ -60,102 +101,6 @@ interface ConversationPaneProps {
   activeArtifactId?: string | null;
 }
 
-const parseInline = (text: string): React.ReactNode => {
-  const parts: React.ReactNode[] = [];
-  const regex = /(\*\*.*?\*\*|`.*?`)/g;
-  let lastIndex = 0;
-  let match;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.substring(lastIndex, match.index));
-    }
-    const token = match[0];
-    if (token.startsWith('**') && token.endsWith('**')) {
-      parts.push(<strong key={match.index} className="font-semibold text-neutral-900 dark:text-white">{token.slice(2, -2)}</strong>);
-    } else if (token.startsWith('`') && token.endsWith('`')) {
-      parts.push(<code key={match.index} className="px-1 py-0.5 rounded bg-neutral-200/80 dark:bg-neutral-800 font-mono text-[11px] text-neutral-800 dark:text-neutral-200">{token.slice(1, -1)}</code>);
-    }
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.substring(lastIndex));
-  }
-
-  return parts.length > 0 ? parts : text;
-};
-
-const renderFormattedMessage = (content: string) => {
-  if (!content) return null;
-  const lines = content.split('\n');
-
-  return (
-    <div className="space-y-1.5 leading-relaxed">
-      {lines.map((line, idx) => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          return <div key={idx} className="h-1" />;
-        }
-
-        if (trimmed.startsWith('#### ')) {
-          return (
-            <h5 key={idx} className="text-xs sm:text-sm font-semibold text-neutral-800 dark:text-neutral-200 mt-2 mb-0.5">
-              {parseInline(trimmed.slice(5))}
-            </h5>
-          );
-        }
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h4 key={idx} className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-white mt-2 mb-0.5">
-              {parseInline(trimmed.slice(4))}
-            </h4>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h3 key={idx} className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-white mt-2.5 mb-1">
-              {parseInline(trimmed.slice(3))}
-            </h3>
-          );
-        }
-        if (trimmed.startsWith('# ')) {
-          return (
-            <h2 key={idx} className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white mt-3 mb-1">
-              {parseInline(trimmed.slice(2))}
-            </h2>
-          );
-        }
-
-        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-          return (
-            <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm pl-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 dark:bg-neutral-500 mt-1.5 shrink-0" />
-              <span>{parseInline(trimmed.slice(2))}</span>
-            </div>
-          );
-        }
-
-        const numMatch = trimmed.match(/^(\d+)\.\s+(.*)/);
-        if (numMatch) {
-          return (
-            <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm pl-1">
-              <span className="font-mono text-neutral-400 text-xs shrink-0">{numMatch[1]}.</span>
-              <span>{parseInline(numMatch[2])}</span>
-            </div>
-          );
-        }
-
-        return (
-          <p key={idx} className="text-xs sm:text-sm">
-            {parseInline(trimmed)}
-          </p>
-        );
-      })}
-    </div>
-  );
-};
-
 export const ConversationPane: React.FC<ConversationPaneProps> = ({
   conversationId,
   projectId,
@@ -165,63 +110,118 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
   onConversationCreated,
   onArtifactCreated,
   onSelectArtifact,
-  activeArtifactId
+  activeArtifactId,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const [thinkingText, setThinkingText] = useState<string | null>(null);
-  const [activeToolCalls, setActiveToolCalls] = useState<ToolCallState[]>([]);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Edit & Resubmit state
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
+
+  // Model selector state
+  const [modelMode, setModelMode] = useState<'auto' | 'manual'>('auto');
+  const [selectedModel, setSelectedModel] = useState<string>('');
+  const [availableModels, setAvailableModels] = useState<RuntimeModelOption[]>([]);
+  const [anyLlmConfigured, setAnyLlmConfigured] = useState<boolean>(false);
+  const [activeRoutingLabel, setActiveRoutingLabel] = useState<string>('Auto routing');
+
+  // Multimodal & File attachments
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Voice dictation state (client SpeechRecognition when supported)
+  const [isListening, setIsListening] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  // History Drawer
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [conversationList, setConversationList] = useState<any[]>([]);
+  const [historySearch, setHistorySearch] = useState('');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, thinkingText, activeToolCalls]);
-
-  // Load conversation messages when conversationId changes
-  useEffect(() => {
-    if (!conversationId) {
-      setMessages([]);
-      return;
+    if (typeof window !== 'undefined') {
+      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      setSpeechSupported(Boolean(SR));
     }
+  }, []);
+
+  // Load real model capabilities & configuration status from backend
+  useEffect(() => {
+    api
+      .get<{ any_configured: boolean; models: RuntimeModelOption[] }>('/api/v1/runtime/models')
+      .then((res) => {
+        setAvailableModels(res.models || []);
+        setAnyLlmConfigured(Boolean(res.any_configured));
+        setActiveRoutingLabel(
+          res.any_configured ? 'Auto · Multi-provider' : 'Local Runtime (Add API Key for LLM)'
+        );
+      })
+      .catch(() => {
+        setActiveRoutingLabel('Runtime status unavailable');
+      });
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, statusNotice]);
+
+  // Fetch conversation history when switching threads
+  useEffect(() => {
+    if (!conversationId) return;
     let isMounted = true;
-    const fetchConversationMessages = async () => {
+    const loadConv = async () => {
       const token = getAuthToken();
       if (!token) return;
       try {
         const conv = await api.get<any>(`/api/v1/conversations/${conversationId}`);
         if (isMounted && conv && Array.isArray(conv.messages)) {
-          setMessages(conv.messages.map((m: any) => ({
-            id: m.id,
-            role: m.role,
-            content: m.content,
-            toolCalls: m.tool_calls || [],
-            suggestedFollowups: m.suggested_followups || [],
-            timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          })));
+          setMessages(
+            conv.messages.map((m: any) => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              toolCalls: (m.tool_calls || []).map((t: any) => ({
+                tool: t.tool,
+                status: t.status || (t.success === false ? 'failed' : 'complete'),
+                details: t.output || t.details,
+              })),
+              citations: m.citations || [],
+              attachments: m.attachments || [],
+              suggestedFollowups: m.suggested_followups || [],
+              modelId: m.model_id,
+              provider: m.provider,
+              latencyMs: m.latency_ms,
+              timestamp: new Date(m.created_at).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            }))
+          );
         }
       } catch (err: any) {
-        if (err?.status !== 401) {
-          console.error('Failed to load conversation history:', err);
-        }
+        if (err?.status !== 401) console.error('Failed to load conversation:', err);
       }
     };
-    fetchConversationMessages();
-    return () => { isMounted = false; };
+    loadConv();
+    return () => {
+      isMounted = false;
+    };
   }, [conversationId]);
 
-  // Adjust textarea height automatically
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -229,12 +229,11 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     }
   }, [inputValue]);
 
-  // Execute external pendingPrompt launched from URL, Templates, or Spatial Canvas
   useEffect(() => {
     if (pendingPrompt && pendingPrompt.trim() && !isStreaming) {
-      const promptToRun = pendingPrompt.trim();
+      const toRun = pendingPrompt.trim();
       onPendingPromptConsumed?.();
-      executeSend(promptToRun);
+      executeSend(toRun);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPrompt]);
@@ -245,20 +244,18 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
       abortControllerRef.current = null;
     }
     setIsStreaming(false);
-    setThinkingText(null);
+    setStatusNotice(null);
   };
 
   const handleNewConversation = () => {
     handleStopGeneration();
     setMessages([]);
     setInputValue('');
-    if (onConversationCreated) {
-      onConversationCreated('');
-    }
+    setAttachments([]);
+    onConversationCreated?.('');
   };
 
-  const handleOpenHistory = async () => {
-    setShowHistoryModal(true);
+  const fetchHistory = async (searchVal = '') => {
     const token = getAuthToken();
     if (!token) {
       setConversationList([]);
@@ -267,47 +264,179 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     }
     setIsLoadingHistory(true);
     try {
-      const list = await api.get<any[]>('/api/v1/conversations');
+      const qs = searchVal.trim() ? `?search=${encodeURIComponent(searchVal.trim())}` : '';
+      const list = await api.get<any[]>(`/api/v1/conversations${qs}`);
       setConversationList(list || []);
-    } catch (err: any) {
-      if (err?.status !== 401) {
-        console.error('Failed to load conversation list:', err);
-      }
+    } catch {
       setConversationList([]);
     } finally {
       setIsLoadingHistory(false);
     }
   };
 
-  const executeSend = async (textToSend: string) => {
+  const handleOpenHistory = () => {
+    setShowHistoryModal(true);
+    fetchHistory(historySearch);
+  };
+
+  const handleTogglePin = async (conv: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await api.patch(`/api/v1/conversations/${conv.id}`, { is_pinned: !conv.is_pinned });
+    fetchHistory(historySearch);
+  };
+
+  const handleArchiveConv = async (conv: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await api.patch(`/api/v1/conversations/${conv.id}`, { is_archived: true });
+    if (conv.id === conversationId) handleNewConversation();
+    fetchHistory(historySearch);
+  };
+
+  const handleDeleteConv = async (conv: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await api.delete(`/api/v1/conversations/${conv.id}`);
+    if (conv.id === conversationId) handleNewConversation();
+    fetchHistory(historySearch);
+  };
+
+  const handleRenameSubmit = async (convId: string) => {
+    if (!renameText.trim()) return;
+    await api.patch(`/api/v1/conversations/${convId}`, { title: renameText.trim() });
+    setRenamingId(null);
+    fetchHistory(historySearch);
+  };
+
+  const handleAttachFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    if (!selected.length) return;
+    setIsUploading(true);
+    const token = getAuthToken();
+
+    try {
+      const added: AttachmentItem[] = [];
+      for (const file of selected) {
+        if (token) {
+          const fd = new FormData();
+          fd.append('file', file);
+          if (projectId) fd.append('project_id', projectId);
+          if (conversationId) fd.append('conversation_id', conversationId);
+          const uploaded = await api.postFormData<any>('/api/v1/files/upload', fd);
+          added.push({
+            id: uploaded.id,
+            file_id: uploaded.id,
+            file_name: uploaded.file_name,
+            mime_type: uploaded.mime_type,
+            file_type: uploaded.file_type,
+          });
+        } else if (file.type.startsWith('image/')) {
+          const b64 = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const res = String(reader.result || '');
+              resolve(res.includes(',') ? res.split(',')[1] : '');
+            };
+            reader.readAsDataURL(file);
+          });
+          added.push({
+            file_name: file.name,
+            mime_type: file.type,
+            file_type: 'image',
+            base64_data: b64,
+          });
+        } else {
+          const txt = await file.text();
+          added.push({
+            file_name: file.name,
+            mime_type: file.type || 'text/plain',
+            file_type: 'text',
+            preview_text: txt.slice(0, 12000),
+          });
+        }
+      }
+      setAttachments((prev) => [...prev, ...added]);
+    } catch (err: any) {
+      setStatusNotice(err?.message || 'File upload failed');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.onresult = (event: any) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (transcript) setInputValue((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    rec.onend = () => setIsListening(false);
+    rec.onerror = () => setIsListening(false);
+    recognitionRef.current = rec;
+    setIsListening(true);
+    rec.start();
+  };
+
+  const speakMessage = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text.replace(/[#`*]/g, '').slice(0, 2000));
+    window.speechSynthesis.speak(utter);
+  };
+
+  const executeSend = async (
+    textToSend: string,
+    opts?: {
+      baseMessages?: ChatMessage[];
+      truncateAfterId?: string;
+    }
+  ) => {
     const trimmed = textToSend.trim();
     if (!trimmed || isStreaming) return;
 
+    const currentHistory = opts?.baseMessages ?? messages;
+    const inlineFileSnippets = attachments
+      .filter((a) => a.preview_text)
+      .map((a) => `\n\n[Attached File: ${a.file_name}]\n\`\`\`\n${a.preview_text}\n\`\`\``)
+      .join('');
+    const effectiveMessage = trimmed + inlineFileSnippets;
+
     const userMsgId = `msg-${Date.now()}`;
     const assistantMsgId = `asst-${Date.now() + 1}`;
+    const sentAttachments = [...attachments];
 
     const newMessages: ChatMessage[] = [
-      ...messages,
+      ...currentHistory,
       {
         id: userMsgId,
         role: 'user',
         content: trimmed,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }
+        attachments: sentAttachments,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
     ];
 
     setMessages(newMessages);
     setInputValue('');
+    setAttachments([]);
     setIsStreaming(true);
-    setThinkingText('Analyzing intent and activating business tools...');
-    setActiveToolCalls([]);
+    setStatusNotice('Routing request...');
 
-    // Prepare placeholder assistant message
     let accumulatedContent = '';
-    let currentThinking = '';
-    let currentToolCalls: ToolCallState[] = [];
+    const currentToolCalls: ToolCallState[] = [];
+    let citations: CitationItem[] = [];
     let generatedArtifact: any = null;
     let followups: string[] = [];
+    let usedModel = '';
+    let usedProvider = '';
+    let usedLatency = 0;
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -316,262 +445,380 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
       await api.streamSse(
         '/api/v1/conversations/chat/stream',
         {
-          message: trimmed,
-          prompt: trimmed,
+          message: effectiveMessage,
           conversation_id: conversationId || undefined,
           project_id: projectId || undefined,
           active_artifact_id: activeArtifactId || undefined,
-          target_language: 'en'
+          file_ids: sentAttachments.map((a) => a.file_id).filter(Boolean),
+          attachments: sentAttachments.map((a) => ({
+            file_id: a.file_id,
+            file_name: a.file_name,
+            mime_type: a.mime_type,
+            base64_data: a.base64_data,
+          })),
+          history: currentHistory.slice(-20).map((m) => ({ role: m.role, content: m.content })),
+          model_mode: modelMode,
+          requested_model: modelMode === 'manual' ? selectedModel : undefined,
+          truncate_after_message_id: opts?.truncateAfterId,
+          target_language: 'en',
         },
-        (currentEvent, data) => {
-          if (currentEvent === 'thinking') {
-            const statusMsg = data.text || data.status;
-            currentThinking = statusMsg;
-            setThinkingText(statusMsg);
-          } else if (currentEvent === 'tool_call') {
-            const toolStatus = data.status || (data.success !== false ? 'completed' : 'failed');
-            const toolDetails = data.output || data.details;
-            const existingIdx = currentToolCalls.findIndex(t => t.tool === data.tool);
-            if (existingIdx >= 0) {
-              currentToolCalls[existingIdx] = {
-                tool: data.tool,
-                status: toolStatus,
-                details: toolDetails
-              };
+        (evName, data) => {
+          if (evName === 'routing') {
+            setActiveRoutingLabel(data.selected_display_name || 'Local Runtime');
+            usedModel = data.selected_model || 'deterministic_runtime';
+            usedProvider = data.provider || 'local';
+            if (data.downgrade_notice) {
+              setStatusNotice(data.downgrade_notice);
             } else {
-              currentToolCalls.push({
-                tool: data.tool,
-                status: toolStatus,
-                details: toolDetails
-              });
+              setStatusNotice(null);
             }
-            setActiveToolCalls([...currentToolCalls]);
-          } else if (currentEvent === 'token') {
+          } else if (evName === 'thinking') {
+            setStatusNotice(data.status || data.text || null);
+          } else if (evName === 'tool_call') {
+            const entry: ToolCallState = {
+              tool: data.tool,
+              status: data.status || (data.success === false ? 'failed' : 'complete'),
+              details: data.output || data.error || data.details,
+              input: data.input,
+            };
+            const existingIdx = currentToolCalls.findIndex((t) => t.tool === data.tool);
+            if (existingIdx >= 0) currentToolCalls[existingIdx] = entry;
+            else currentToolCalls.push(entry);
+          } else if (evName === 'citations') {
+            citations = data.sources || [];
+          } else if (evName === 'artifact') {
+            generatedArtifact = data;
+            onArtifactCreated?.(data);
+          } else if (evName === 'usage') {
+            usedModel = data.model_id || usedModel;
+            usedProvider = data.provider || usedProvider;
+            usedLatency = data.latency_ms || 0;
+          } else if (evName === 'token') {
             accumulatedContent += data.text || '';
-            setThinkingText(null);
-            
-            // Update live assistant message
+            setStatusNotice(null);
             setMessages([
               ...newMessages,
               {
                 id: assistantMsgId,
                 role: 'assistant',
                 content: accumulatedContent,
-                thinking: currentThinking,
                 toolCalls: [...currentToolCalls],
+                citations: [...citations],
                 artifactId: generatedArtifact?.id,
                 artifactType: generatedArtifact?.artifact_type,
                 artifactTitle: generatedArtifact?.title,
-                suggestedFollowups: followups,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              }
+                modelId: usedModel,
+                provider: usedProvider,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              },
             ]);
-          } else if (currentEvent === 'artifact') {
-            generatedArtifact = data;
-            if (onArtifactCreated) {
-              onArtifactCreated(data);
-            }
-          } else if (currentEvent === 'done') {
-            if (data.conversation_id && onConversationCreated) {
-              onConversationCreated(data.conversation_id);
-            }
-            if (data.suggested_followups) {
-              followups = data.suggested_followups;
-            }
-          } else if (currentEvent === 'complete') {
-            if (data.conversation_id && onConversationCreated) {
-              onConversationCreated(data.conversation_id);
-            }
+          } else if (evName === 'done') {
+            if (data.conversation_id) onConversationCreated?.(data.conversation_id);
+            if (data.suggested_followups) followups = data.suggested_followups;
+          } else if (evName === 'complete') {
+            if (data.conversation_id) onConversationCreated?.(data.conversation_id);
             if (data.artifact_id && generatedArtifact) {
               generatedArtifact.id = data.artifact_id;
               onArtifactCreated?.(generatedArtifact);
             }
-          } else if (currentEvent === 'error') {
-            accumulatedContent += `\n\n*[Notice: ${data.error || data.detail || 'Service unavailable'}]*`;
           }
         },
         controller.signal
       );
 
-      // Final commit for assistant message
       setMessages([
         ...newMessages,
         {
           id: assistantMsgId,
           role: 'assistant',
-          content: accumulatedContent || "I've processed your request. You can inspect the deliverable in the canvas.",
-          thinking: currentThinking,
+          content: accumulatedContent || 'Completed.',
           toolCalls: [...currentToolCalls],
+          citations: [...citations],
           artifactId: generatedArtifact?.id,
           artifactType: generatedArtifact?.artifact_type,
           artifactTitle: generatedArtifact?.title,
           suggestedFollowups: followups,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
+          modelId: usedModel,
+          provider: usedProvider,
+          latencyMs: usedLatency,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
       ]);
-
     } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        console.error('Streaming error:', err);
+      if (err?.name !== 'AbortError') {
         setMessages([
           ...newMessages,
           {
             id: assistantMsgId,
             role: 'assistant',
-            content: `An error occurred while connecting to the intelligence engine: ${err.message}. Please try again.`,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          }
+            content: `Request failed: ${err?.message || 'Connection error'}`,
+            hasError: true,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
         ]);
       }
     } finally {
       setIsStreaming(false);
-      setThinkingText(null);
-      setActiveToolCalls([]);
+      setStatusNotice(null);
       abortControllerRef.current = null;
     }
   };
 
-  const getToolIcon = (tool: string) => {
-    switch (tool) {
-      case 'calculate_metrics':
-        return <Calculator className="w-3.5 h-3.5 text-blue-500" />;
-      case 'analyze_dataset':
-        return <Database className="w-3.5 h-3.5 text-emerald-500" />;
-      case 'business_research':
-        return <Search className="w-3.5 h-3.5 text-violet-500" />;
-      default:
-        return <Cpu className="w-3.5 h-3.5 text-neutral-500" />;
+  const handleRegenerateFromIndex = (assistantIndex: number) => {
+    // Find nearest preceding user message
+    let uIdx = assistantIndex - 1;
+    while (uIdx >= 0 && messages[uIdx].role !== 'user') uIdx--;
+    if (uIdx < 0) return;
+    const targetUser = messages[uIdx];
+    const prior = messages.slice(0, uIdx);
+    executeSend(targetUser.content, {
+      baseMessages: prior,
+      truncateAfterId: targetUser.id.startsWith('msg-') ? undefined : targetUser.id,
+    });
+  };
+
+  const handleBranchFromMessage = async (msgId: string) => {
+    const token = getAuthToken();
+    if (!token || !conversationId) return;
+    try {
+      const branched = await api.post<any>(`/api/v1/conversations/${conversationId}/branch`, {
+        up_to_message_id: msgId.startsWith('msg-') || msgId.startsWith('asst-') ? undefined : msgId,
+      });
+      if (branched?.id) onConversationCreated?.(branched.id);
+    } catch (err) {
+      console.error('Branch failed:', err);
     }
+  };
+
+  const copyMessage = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1600);
+  };
+
+  const getToolIcon = (tool: string) => {
+    if (tool.includes('calculate')) return <Calculator className="w-3.5 h-3.5 text-brand-clay" />;
+    if (tool.includes('dataset') || tool.includes('python')) return <Database className="w-3.5 h-3.5 text-brand-forest" />;
+    if (tool.includes('search') || tool.includes('fetch')) return <Search className="w-3.5 h-3.5 text-ink-primary dark:text-ink-dark" />;
+    return <Cpu className="w-3.5 h-3.5 text-ink-muted" />;
   };
 
   const getArtifactIcon = (type?: string) => {
     switch (type) {
+      case 'presentation': return <Presentation className="w-4 h-4 text-brand-clay" />;
+      case 'spreadsheet': return <Table className="w-4 h-4 text-brand-forest" />;
+      case 'diagram': return <GitBranch className="w-4 h-4 text-brand-clay" />;
       case 'document':
-      case 'research':
-        return <FileText className="w-4 h-4 text-blue-500" />;
-      case 'presentation':
-        return <Presentation className="w-4 h-4 text-amber-500" />;
-      case 'spreadsheet':
-        return <Table className="w-4 h-4 text-emerald-500" />;
-      case 'diagram':
-        return <GitBranch className="w-4 h-4 text-purple-500" />;
-      default:
-        return <BarChart3 className="w-4 h-4 text-neutral-500" />;
+      case 'research': return <FileText className="w-4 h-4 text-ink-primary dark:text-ink-dark" />;
+      default: return <BarChart3 className="w-4 h-4 text-ink-muted" />;
     }
   };
 
   const suggestedStarters = [
     {
-      title: "Series A Pitch Deck",
-      desc: "10-slide deck with market sizing, unit economics, and traction.",
-      prompt: "Create a 10-slide Series A pitch deck for an enterprise AI workflow platform with CAC, LTV, and revenue projections."
+      title: 'Run Python data analysis',
+      desc: 'Execute Pandas or matplotlib calculations inside the isolated sandbox.',
+      prompt: 'Run this Python snippet:\n```python\nimport statistics\nsales = [120, 145, 162, 198, 240]\nprint("Mean:", statistics.mean(sales), "Growth %:", round((sales[-1]-sales[0])/sales[0]*100, 1))\n```',
     },
     {
-      title: "3-Year Pro-Forma Forecast",
-      desc: "Financial spreadsheet model covering revenue, OpEx, and cash flow.",
-      prompt: "Build a 3-year financial model spreadsheet with revenue assumptions, headcount OpEx, and quarterly net burn."
+      title: 'Evaluate a strategic decision',
+      desc: 'Compare trade-offs, assumptions, and downside risks step-by-step.',
+      prompt: 'Compare building vs buying an internal RAG document pipeline for a 40-person advisory firm, covering latency, cost, and data privacy trade-offs.',
     },
     {
-      title: "Cloud Architecture Diagram",
-      desc: "Scalable microservices topology with API gateway and databases.",
-      prompt: "Design a high-availability cloud microservices architecture diagram showing auth, API gateway, cache, and database layers."
+      title: 'Search current documentation',
+      desc: 'Retrieve real live sources and summarize key changes cleanly.',
+      prompt: 'Search the web for Python 3.13 release highlights and summarize the key changes with sources.',
     },
     {
-      title: "Strategic Growth Proposal",
-      desc: "Executive proposal for enterprise client expansion.",
-      prompt: "Draft an executive strategic growth plan analyzing enterprise market expansion and competitive moat."
-    }
+      title: 'Create an editable board deck',
+      desc: 'Generate structured 16:9 slides ready for inline edits and .pptx export.',
+      prompt: 'Create a 6-slide presentation summarizing our Q4 Nordic retail expansion plan and unit economics.',
+    },
   ];
 
   return (
     <div className="flex flex-col h-full bg-surface-white dark:bg-surface-dark border-r border-hairline-light dark:border-hairline-dark">
-      
-      {/* Conversation Header */}
-      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-canvas-light/80 dark:bg-canvas-dark/80 shrink-0">
+      {/* Clean Header Bar with Real Model Picker & History */}
+      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-canvas-light/85 dark:bg-canvas-dark/85 shrink-0 gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-medium text-ink-primary dark:text-ink-dark truncate">
-            Workspace thread
-          </span>
+          <select
+            aria-label="Model selection"
+            value={modelMode === 'auto' ? 'auto' : selectedModel}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'auto') {
+                setModelMode('auto');
+                setSelectedModel('');
+              } else {
+                setModelMode('manual');
+                setSelectedModel(val);
+              }
+            }}
+            className="text-xs font-medium bg-surface-white dark:bg-surface-dark-elevated border border-hairline-light-strong dark:border-hairline-dark-strong rounded-lg px-2.5 py-1 text-ink-primary dark:text-ink-dark focus:outline-none max-w-[200px] truncate"
+          >
+            <option value="auto">
+              Auto {anyLlmConfigured ? '(Smart Routing)' : '(Local Runtime)'}
+            </option>
+            {availableModels.map((m) => (
+              <option key={m.id} value={m.id} disabled={!m.is_configured}>
+                {m.display_name} {!m.is_configured ? '(Unconfigured)' : ''}
+              </option>
+            ))}
+          </select>
+
           {industryName && (
-            <span className="hidden lg:inline-block text-[10.5px] text-ink-secondary dark:text-ink-secondary-dark font-medium px-2 py-0.5 rounded-full bg-canvas-light-subtle dark:bg-surface-dark-elevated truncate max-w-[140px]">
+            <span className="hidden xl:inline-block text-[10.5px] text-ink-secondary dark:text-ink-secondary-dark px-2 py-0.5 rounded-full bg-canvas-light-subtle dark:bg-surface-dark-elevated truncate max-w-[130px]">
               {industryName}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
           <button
+            type="button"
             onClick={handleOpenHistory}
-            className="text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 font-medium"
-            title="View past conversations"
+            className="text-xs text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark px-2 py-1 rounded-lg hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated transition-colors flex items-center gap-1 font-medium"
           >
             <History className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">History</span>
           </button>
 
           <button
+            type="button"
             onClick={handleNewConversation}
-            className="text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 font-medium"
-            title="Start fresh conversation"
+            className="text-xs text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark px-2.5 py-1 rounded-lg hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated transition-colors flex items-center gap-1 font-medium"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Chat</span>
+            <span>New</span>
           </button>
         </div>
       </div>
 
-      {/* Conversation History Modal */}
+      {/* History Modal with Search, Pin, Rename, Archive, Delete */}
       {showHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="w-full max-w-md bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
-            <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40">
-              <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-neutral-500" />
-                <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Conversation History</h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm" onClick={() => setShowHistoryModal(false)}>
+          <div
+            className="w-full max-w-md bg-surface-white dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden flex flex-col max-h-[80vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-ink-primary dark:text-ink-dark">Conversations</h3>
               <button
+                type="button"
                 onClick={() => setShowHistoryModal(false)}
-                className="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+                className="p-1 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
+            <div className="p-3 border-b border-hairline-light dark:border-hairline-dark">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => {
+                    setHistorySearch(e.target.value);
+                    fetchHistory(e.target.value);
+                  }}
+                  placeholder="Search conversations..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-hairline-light-strong dark:border-hairline-dark-strong bg-canvas-light dark:bg-canvas-dark focus:outline-none"
+                />
+              </div>
+            </div>
+
             <div className="p-3 overflow-y-auto space-y-1.5 flex-1">
               {isLoadingHistory ? (
-                <div className="py-8 text-center text-xs text-neutral-400">Loading conversations...</div>
+                <div className="py-8 text-center text-xs text-ink-muted">Loading...</div>
               ) : conversationList.length === 0 ? (
-                <div className="py-8 text-center text-xs text-neutral-400">
-                  No saved conversations found. Conversations are automatically persisted when you are signed in.
+                <div className="py-8 text-center text-xs text-ink-muted">
+                  No saved conversations found. Sign in to save and search conversation history.
                 </div>
               ) : (
                 conversationList.map((c) => (
-                  <button
+                  <div
                     key={c.id}
                     onClick={() => {
                       onConversationCreated?.(c.id);
                       setShowHistoryModal(false);
                     }}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 ${
+                    className={`p-2.5 rounded-xl border cursor-pointer transition-colors ${
                       c.id === conversationId
-                        ? 'border-blue-500/50 bg-blue-50/40 dark:bg-blue-950/20'
-                        : 'border-neutral-200/70 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                        ? 'border-ink-primary dark:border-ink-dark bg-canvas-light-subtle dark:bg-surface-dark-elevated'
+                        : 'border-hairline-light dark:border-hairline-dark hover:bg-canvas-light-subtle/60 dark:hover:bg-surface-dark-elevated/60'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-neutral-900 dark:text-white truncate">
-                        {c.title || 'Discussion'}
-                      </span>
-                      <span className="text-[10px] text-neutral-400 font-mono">
-                        {new Date(c.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      {renamingId === c.id ? (
+                        <div className="flex items-center gap-1 flex-1" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="text"
+                            value={renameText}
+                            onChange={(e) => setRenameText(e.target.value)}
+                            className="flex-1 px-2 py-0.5 text-xs rounded border border-hairline-light-strong dark:border-hairline-dark-strong bg-surface-white dark:bg-surface-dark"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRenameSubmit(c.id)}
+                            className="p-1 text-brand-forest"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-medium text-ink-primary dark:text-ink-dark truncate">
+                          {c.is_pinned ? '★ ' : ''}{c.title || 'Conversation'}
+                        </span>
+                      )}
+
+                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={(e) => handleTogglePin(c, e)}
+                          title={c.is_pinned ? 'Unpin' : 'Pin'}
+                          className={`p-1 rounded hover:bg-canvas-light dark:hover:bg-canvas-dark ${
+                            c.is_pinned ? 'text-brand-clay' : 'text-ink-muted'
+                          }`}
+                        >
+                          <Pin className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenamingId(c.id);
+                            setRenameText(c.title || '');
+                          }}
+                          title="Rename"
+                          className="p-1 rounded text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleArchiveConv(c, e)}
+                          title="Archive"
+                          className="p-1 rounded text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark"
+                        >
+                          <Archive className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteConv(c, e)}
+                          title="Delete"
+                          className="p-1 rounded text-ink-muted hover:text-rose-500"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
                     {c.last_message_preview && (
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1">
-                        {c.last_message_preview}
+                      <p className="text-[11px] text-ink-secondary dark:text-ink-secondary-dark line-clamp-1 mt-1">
+                        {c.last_message_preview.replace(/[`*_#]/g, '')}
                       </p>
                     )}
-                  </button>
+                  </div>
                 ))
               )}
             </div>
@@ -580,314 +827,415 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
       )}
 
       {/* Message Feed */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
-        {messages.length === 0 ? (
-          <div className="h-full flex flex-col justify-center max-w-xl mx-auto py-8 space-y-6">
-            <div className="text-center space-y-2">
-              <h2 className="font-display text-xl font-medium tracking-tight text-ink-primary dark:text-ink-dark">
-                How can Lumine assist today?
-              </h2>
-              <p className="text-xs text-ink-secondary dark:text-ink-secondary-dark max-w-md mx-auto leading-relaxed">
-                Ask questions, draft board-ready briefs, model scenarios, or analyze uploaded datasets.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {suggestedStarters.map((starter, i) => (
-                <button
-                  key={i}
-                  onClick={() => executeSend(starter.prompt)}
-                  className="p-3.5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-light/70 dark:bg-canvas-dark/60 hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated text-left transition-colors group"
-                >
-                  <p className="text-xs font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
-                    {starter.title}
-                  </p>
-                  <p className="text-[11px] text-ink-secondary dark:text-ink-secondary-dark mt-1 line-clamp-2">
-                    {starter.desc}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} space-y-1.5`}
-            >
-              {/* Role Header */}
-              <div className="flex items-center gap-1.5 text-[11px] text-neutral-400 px-1">
-                {msg.role === 'user' ? (
-                  <>
-                    <span>You</span>
-                    <UserIcon className="w-3 h-3" />
-                  </>
-                ) : (
-                  <>
-                    <Bot className="w-3 h-3 text-neutral-700 dark:text-neutral-300" />
-                    <span className="font-medium text-neutral-700 dark:text-neutral-300">Lumine Engine</span>
-                  </>
-                )}
-                <span>•</span>
-                <span>{msg.timestamp}</span>
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="max-w-3xl mx-auto space-y-6 h-full">
+          {messages.length === 0 ? (
+            <div className="min-h-full flex flex-col justify-center py-8 space-y-6">
+              <div className="text-center space-y-2">
+                <h2 className="font-display text-2xl font-medium tracking-tight text-ink-primary dark:text-ink-dark">
+                  What would you like to work on?
+                </h2>
+                <p className="text-xs sm:text-[13px] text-ink-secondary dark:text-ink-secondary-dark max-w-md mx-auto leading-relaxed">
+                  Ask anything—reason through problems, run Python on datasets, search the web, analyze uploaded documents, or create editable deliverables.
+                </p>
               </div>
 
-              {/* Message Content Container */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {suggestedStarters.map((starter) => (
+                  <button
+                    key={starter.title}
+                    type="button"
+                    onClick={() => executeSend(starter.prompt)}
+                    className="p-4 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-light/65 dark:bg-canvas-dark/60 hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated text-left transition-colors group"
+                  >
+                    <p className="text-xs font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
+                      {starter.title}
+                    </p>
+                    <p className="text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark mt-1 line-clamp-2">
+                      {starter.desc}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((msg, idx) => (
               <div
-                className={`max-w-[90%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
-                  msg.role === 'user'
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950 rounded-tr-xs'
-                    : 'bg-neutral-100/80 dark:bg-neutral-800/70 text-neutral-900 dark:text-neutral-100 border border-neutral-200/60 dark:border-neutral-700/60 rounded-tl-xs'
-                }`}
+                key={msg.id}
+                className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} space-y-1.5 group`}
               >
-                {/* Executive Swarm Persona Indicator */}
-                {msg.role === 'assistant' && (
-                  <div className="flex flex-wrap items-center gap-1.5 mb-2 pb-1.5 border-b border-neutral-200/50 dark:border-neutral-700/50 text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span className="font-semibold text-neutral-800 dark:text-neutral-200">Executive Swarm</span>
-                    <span>•</span>
-                    <span className="text-neutral-600 dark:text-neutral-400">CSO</span>
-                    <span>•</span>
-                    <span className="text-neutral-600 dark:text-neutral-400">CFO</span>
-                    <span>•</span>
-                    <span className="text-neutral-600 dark:text-neutral-400">CTO</span>
-                    <span>•</span>
-                    <span className="text-neutral-600 dark:text-neutral-400">General Counsel</span>
-                  </div>
-                )}
-
-                {/* Tool Calls Pill (if any were executed during this turn) */}
-                {msg.toolCalls && msg.toolCalls.length > 0 && (
-                  <div className="mb-3 space-y-1.5 border-b border-neutral-200/70 dark:border-neutral-700/70 pb-2">
-                    {msg.toolCalls.map((t, idx) => {
-                      const isExpanded = expandedTools[`${msg.id}-${idx}`];
-                      return (
-                        <div
-                          key={idx}
-                          className="rounded-lg bg-white/70 dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 text-[11px] overflow-hidden"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedTools(prev => ({
-                                ...prev,
-                                [`${msg.id}-${idx}`]: !isExpanded
-                              }))
-                            }
-                            className="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              {getToolIcon(t.tool)}
-                              <span className="font-mono font-medium">{t.tool}</span>
-                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-sans">
-                                {t.status}
-                              </span>
-                            </div>
-                            {isExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5 text-neutral-400" />
-                            ) : (
-                              <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-                            )}
-                          </button>
-
-                          {isExpanded && t.details && (
-                            <div className="px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border-t border-neutral-200/60 dark:border-neutral-800 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-2">
-                              {t.tool === 'business_research' && t.details.citations ? (
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center justify-between">
-                                    <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px] uppercase tracking-wider">
-                                      Public Verified Sources & Citations
-                                    </span>
-                                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                                      {t.details.citations.length} Verified
-                                    </span>
-                                  </div>
-                                  <div className="space-y-1">
-                                    {t.details.citations.map((c: any, cIdx: number) => (
-                                      <div key={cIdx} className="p-1.5 rounded bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-neutral-800">
-                                        <a
-                                          href={c.url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="font-medium text-neutral-900 dark:text-white hover:underline block truncate text-xs"
-                                        >
-                                          {c.title} ↗
-                                        </a>
-                                        <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5 line-clamp-2">
-                                          {c.snippet}
-                                        </p>
-                                        <div className="mt-1 flex items-center gap-2 text-[9px] text-neutral-400">
-                                          <span>{c.source}</span>
-                                          <span>•</span>
-                                          <span className="text-emerald-600 dark:text-emerald-400 font-mono">Verified Index</span>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              ) : t.tool === 'calculate_metrics' && t.details.result !== undefined ? (
-                                <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-neutral-800">
-                                  <span className="font-mono text-neutral-600 dark:text-neutral-400">{t.details.expression}</span>
-                                  <span className="font-mono font-bold text-neutral-900 dark:text-white text-xs">
-                                    = {typeof t.details.result === 'number' ? Number(t.details.result).toLocaleString() : t.details.result}
-                                  </span>
-                                </div>
-                              ) : (
-                                <pre className="font-mono text-[10px] overflow-x-auto max-h-40">{JSON.stringify(t.details, null, 2)}</pre>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Formatted Text */}
-                <div className="font-sans selection:bg-neutral-300 dark:selection:bg-neutral-700">
-                  {renderFormattedMessage(msg.content)}
+                <div className="flex items-center gap-2 text-[11px] text-ink-muted px-1">
+                  <span>{msg.role === 'user' ? 'You' : 'Lumine'}</span>
+                  <span>{msg.timestamp}</span>
+                  {msg.modelId && msg.role === 'assistant' && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-canvas-light-subtle dark:bg-surface-dark-elevated">
+                      {msg.modelId}
+                    </span>
+                  )}
                 </div>
 
-                {/* Artifact Callout Card */}
-                {msg.artifactId && (
-                  <div className="mt-3 pt-3 border-t border-neutral-200/80 dark:border-neutral-700/80">
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-700/80 shadow-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="p-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 shrink-0">
-                          {getArtifactIcon(msg.artifactType)}
+                {/* User Bubble or Assistant Prose */}
+                <div
+                  className={`max-w-[92%] sm:max-w-[86%] rounded-2xl px-4 py-3 ${
+                    msg.role === 'user'
+                      ? 'bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary'
+                      : 'bg-canvas-light-subtle/75 dark:bg-surface-dark-elevated/70 border border-hairline-light dark:border-hairline-dark w-full'
+                  }`}
+                >
+                  {/* Attachments Preview */}
+                  {msg.attachments && msg.attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {msg.attachments.map((att, aIdx) => (
+                        <div key={aIdx} className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg bg-black/15 dark:bg-white/10">
+                          {att.base64_data && att.mime_type.startsWith('image/') ? (
+                            <img
+                              src={`data:${att.mime_type};base64,${att.base64_data}`}
+                              alt={att.file_name}
+                              className="w-8 h-8 rounded object-cover"
+                            />
+                          ) : (
+                            <FileText className="w-3 h-3" />
+                          )}
+                          <span className="truncate max-w-[160px]">{att.file_name}</span>
                         </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Tool Execution Disclosure */}
+                  {msg.toolCalls && msg.toolCalls.length > 0 && (
+                    <div className="mb-3 space-y-1.5">
+                      {msg.toolCalls.map((t, tIdx) => {
+                        const tKey = `${msg.id}-${tIdx}`;
+                        const isOpen = expandedTools[tKey];
+                        return (
+                          <div
+                            key={tKey}
+                            className="rounded-xl border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark text-xs overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedTools((prev) => ({ ...prev, [tKey]: !prev[tKey] }))
+                              }
+                              className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-canvas-light-subtle/50 dark:hover:bg-surface-dark-elevated/50"
+                            >
+                              <span className="inline-flex items-center gap-2 font-medium text-ink-primary dark:text-ink-dark">
+                                {getToolIcon(t.tool)}
+                                <span>{t.tool}</span>
+                                <span className="text-[10.5px] text-ink-muted">· {t.status}</span>
+                              </span>
+                              {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-ink-muted" /> : <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />}
+                            </button>
+
+                            {isOpen && t.details && (
+                              <div className="px-3 py-2 border-t border-hairline-light dark:border-hairline-dark bg-canvas-light/60 dark:bg-canvas-dark/60 text-[11px] font-mono overflow-x-auto max-h-56">
+                                <pre className="whitespace-pre-wrap">{typeof t.details === 'string' ? t.details : JSON.stringify(t.details, null, 2)}</pre>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Editable User Message vs Rendered Content */}
+                  {editingMsgId === msg.id ? (
+                    <div className="space-y-2 min-w-[260px]">
+                      <textarea
+                        value={editingContent}
+                        onChange={(e) => setEditingContent(e.target.value)}
+                        rows={3}
+                        className="w-full p-2 rounded-lg text-xs bg-white text-ink-primary focus:outline-none"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingMsgId(null)}
+                          className="px-2.5 py-1 rounded text-[11px] bg-white/20"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const base = messages.slice(0, idx);
+                            const editedTxt = editingContent;
+                            setEditingMsgId(null);
+                            executeSend(editedTxt, {
+                              baseMessages: base,
+                              truncateAfterId: msg.id.startsWith('msg-') ? undefined : msg.id,
+                            });
+                          }}
+                          className="px-2.5 py-1 rounded text-[11px] bg-brand-clay text-white font-medium"
+                        >
+                          Save &amp; resubmit
+                        </button>
+                      </div>
+                    </div>
+                  ) : msg.role === 'user' ? (
+                    <div className="text-[13.5px] whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+                  ) : (
+                    <MarkdownRenderer content={msg.content} />
+                  )}
+
+                  {/* Verified Citations */}
+                  {msg.citations && msg.citations.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-hairline-light dark:border-hairline-dark space-y-1.5">
+                      <div className="text-[10.5px] font-semibold text-ink-muted">Sources</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {msg.citations.map((c, cIdx) =>
+                          c.url ? (
+                            <a
+                              key={cIdx}
+                              href={c.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-[11px] text-ink-primary dark:text-ink-dark hover:border-brand-clay transition-colors"
+                            >
+                              <span className="truncate max-w-[180px]">{c.domain || c.title}</span>
+                              <ExternalLink className="w-2.5 h-2.5 text-ink-muted shrink-0" />
+                            </a>
+                          ) : (
+                            <span
+                              key={cIdx}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-[11px] text-ink-secondary dark:text-ink-secondary-dark"
+                            >
+                              {c.provenance || c.title}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Linked Deliverable Card */}
+                  {msg.artifactId && (
+                    <div className="mt-3 pt-2.5 border-t border-hairline-light dark:border-hairline-dark flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {getArtifactIcon(msg.artifactType)}
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
-                            {msg.artifactTitle || 'Generated Deliverable'}
-                          </p>
-                          <p className="text-[10px] text-neutral-400 capitalize">
-                            {msg.artifactType || 'Artifact'} • Ready for Canvas
-                          </p>
+                          <div className="text-xs font-semibold text-ink-primary dark:text-ink-dark truncate">
+                            {msg.artifactTitle || 'Workspace Deliverable'}
+                          </div>
+                          <div className="text-[10.5px] text-ink-muted capitalize">
+                            {msg.artifactType || 'Artifact'}
+                          </div>
                         </div>
                       </div>
-
                       <button
-                        onClick={() => onSelectArtifact && onSelectArtifact(msg.artifactId!)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 shrink-0 ${
-                          activeArtifactId === msg.artifactId
-                            ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                            : 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200'
-                        }`}
+                        type="button"
+                        onClick={() => onSelectArtifact?.(msg.artifactId!)}
+                        className="px-3 py-1 rounded-full bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
                       >
-                        <span>Inspect</span>
+                        <span>Open canvas</span>
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
+                  )}
+                </div>
+
+                {/* Action Toolbar under each message */}
+                <div className="flex items-center gap-1.5 px-1 text-[11px] text-ink-muted opacity-85 group-hover:opacity-100">
+                  <button
+                    type="button"
+                    onClick={() => copyMessage(msg.id, msg.content)}
+                    className="p-1 rounded hover:text-ink-primary dark:hover:text-ink-dark inline-flex items-center gap-1"
+                    title="Copy"
+                  >
+                    {copiedId === msg.id ? <Check className="w-3 h-3 text-brand-forest" /> : <Copy className="w-3 h-3" />}
+                  </button>
+
+                  {msg.role === 'user' && !isStreaming && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingMsgId(msg.id);
+                        setEditingContent(msg.content);
+                      }}
+                      className="p-1 rounded hover:text-ink-primary dark:hover:text-ink-dark inline-flex items-center gap-1"
+                      title="Edit message"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                    </button>
+                  )}
+
+                  {msg.role === 'assistant' && !isStreaming && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleRegenerateFromIndex(idx)}
+                        className="p-1 rounded hover:text-ink-primary dark:hover:text-ink-dark inline-flex items-center gap-1"
+                        title={msg.hasError ? 'Retry' : 'Regenerate'}
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        {msg.hasError && <span>Retry</span>}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => speakMessage(msg.content)}
+                        className="p-1 rounded hover:text-ink-primary dark:hover:text-ink-dark"
+                        title="Read aloud"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                      </button>
+                      {conversationId && getAuthToken() && (
+                        <button
+                          type="button"
+                          onClick={() => handleBranchFromMessage(msg.id)}
+                          className="p-1 rounded hover:text-ink-primary dark:hover:text-ink-dark"
+                          title="Branch conversation here"
+                        >
+                          <GitFork className="w-3 h-3" />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Follow-up Suggestion Chips */}
+                {msg.suggestedFollowups && msg.suggestedFollowups.length > 0 && idx === messages.length - 1 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1 max-w-[90%]">
+                    {msg.suggestedFollowups.map((followup) => (
+                      <button
+                        key={followup}
+                        type="button"
+                        disabled={isStreaming}
+                        onClick={() => executeSend(followup)}
+                        className="px-3 py-1 rounded-full text-[11px] bg-canvas-light-subtle dark:bg-surface-dark-elevated text-ink-secondary dark:text-ink-secondary-dark border border-hairline-light dark:border-hairline-dark hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
+                      >
+                        {followup}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
+            ))
+          )}
 
-              {/* Suggested Followups */}
-              {msg.suggestedFollowups && msg.suggestedFollowups.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2 max-w-[85%]">
-                  {msg.suggestedFollowups.map((followup, i) => (
-                    <button
-                      key={i}
-                      disabled={isStreaming}
-                      onClick={() => executeSend(followup)}
-                      className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-neutral-100 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700/60 hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors disabled:opacity-40 text-left"
-                    >
-                      {followup}
-                    </button>
-                  ))}
-                </div>
-              )}
+          {isStreaming && statusNotice && (
+            <div className="flex items-center gap-2 text-xs text-ink-secondary dark:text-ink-secondary-dark px-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-clay" />
+              <span>{statusNotice}</span>
             </div>
-          ))
-        )}
+          )}
 
-        {/* Live Streaming State: Thinking Indicator */}
-        {isStreaming && thinkingText && (
-          <div className="flex items-start gap-2 max-w-[85%]">
-            <div className="w-6 h-6 rounded-full bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-neutral-500 animate-spin" />
-            </div>
-            <div className="p-3 rounded-2xl bg-neutral-100/60 dark:bg-neutral-800/50 border border-neutral-200/50 dark:border-neutral-700/50 text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping" />
-              <span>{thinkingText}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Active Tool Calls Indicator while Streaming */}
-        {isStreaming && activeToolCalls.length > 0 && (
-          <div className="space-y-1.5 max-w-[85%] pl-8">
-            {activeToolCalls.map((t, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-neutral-400 font-mono py-1 px-2.5 rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"
-              >
-                {getToolIcon(t.tool)}
-                <span>Executing {t.tool}...</span>
-                <span className="text-[10px] text-amber-500 uppercase font-sans">
-                  {t.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input Bar */}
-      <div className="p-3 sm:p-4 border-t border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            executeSend(inputValue);
-          }}
-          className="relative rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus-within:ring-2 focus-within:ring-neutral-900 dark:focus-within:ring-white/20 focus-within:border-transparent transition-all shadow-xs"
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                executeSend(inputValue);
-              }
-            }}
-            placeholder="Type your business directive (e.g. Build financial model, pitch deck, strategic memo)..."
-            className="w-full p-3.5 pr-20 bg-transparent text-xs sm:text-sm text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none resize-none leading-relaxed"
-          />
-
-          <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1">
-            {isStreaming ? (
-              <button
-                type="button"
-                onClick={handleStopGeneration}
-                className="p-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 transition-colors"
-                title="Stop generation"
-              >
-                <Square className="w-3.5 h-3.5 fill-current" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!inputValue.trim()}
-                className="p-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 disabled:opacity-30 transition-colors"
-                title="Send message (Enter)"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </form>
-
-        <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-400 px-1">
-          <span>Shift+Enter for newline</span>
-          <span className="font-mono">Gemini 2.5 Active</span>
+          <div ref={messagesEndRef} />
         </div>
       </div>
 
+      {/* Composer Bar with File Upload, Image Preview & Voice Dictation */}
+      <div className="p-3 sm:p-4 border-t border-hairline-light dark:border-hairline-dark bg-canvas-light/60 dark:bg-canvas-dark/60 shrink-0">
+        <div className="max-w-3xl mx-auto">
+          {attachments.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-2.5">
+              {attachments.map((att, idx) => (
+                <div
+                  key={`${att.file_name}-${idx}`}
+                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-surface-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong text-xs"
+                >
+                  {att.base64_data && att.mime_type.startsWith('image/') ? (
+                    <ImageIcon className="w-3.5 h-3.5 text-brand-clay" />
+                  ) : (
+                    <FileText className="w-3.5 h-3.5 text-brand-forest" />
+                  )}
+                  <span className="truncate max-w-[160px]">{att.file_name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              executeSend(inputValue);
+            }}
+            className="relative rounded-2xl border border-hairline-light-strong dark:border-hairline-dark-strong bg-surface-white dark:bg-surface-dark shadow-card focus-within:border-ink-primary dark:focus-within:border-ink-dark transition-colors"
+          >
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  executeSend(inputValue);
+                }
+              }}
+              placeholder="Ask anything, paste code, attach a file, or request a deliverable..."
+              className="w-full p-3.5 pr-28 bg-transparent text-xs sm:text-sm text-ink-primary dark:text-ink-dark placeholder-ink-muted focus:outline-none resize-none leading-relaxed overflow-y-hidden"
+            />
+
+            <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".pdf,.docx,.xlsx,.xls,.pptx,.csv,.txt,.md,.json,.py,.ts,.tsx,.js,.sql,image/*,audio/*"
+                onChange={handleAttachFiles}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                title="Attach file or image"
+                className="p-1.5 rounded-xl text-ink-secondary hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated transition-colors"
+              >
+                {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
+              </button>
+
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  title={isListening ? 'Stop voice input' : 'Voice dictation'}
+                  className={`p-1.5 rounded-xl transition-colors ${
+                    isListening
+                      ? 'bg-brand-clay text-white'
+                      : 'text-ink-secondary hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated'
+                  }`}
+                >
+                  <Mic className="w-4 h-4" />
+                </button>
+              )}
+
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={handleStopGeneration}
+                  title="Stop generation"
+                  className="p-1.5 rounded-xl bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary transition-colors"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!inputValue.trim()}
+                  title="Send message"
+                  className="p-1.5 rounded-xl bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary disabled:opacity-30 transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="mt-2 flex items-center justify-between text-[11px] text-ink-muted px-1">
+            <span>Shift+Enter for newline</span>
+            <span className="font-mono truncate max-w-[260px]">{activeRoutingLabel}</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

@@ -16,18 +16,20 @@ import { DiagramStudio } from '../../components/tools/DiagramStudio';
 import { SpreadsheetAnalyzer } from '../../components/tools/SpreadsheetAnalyzer';
 import { BillingDashboard } from '../../components/workspace/BillingDashboard';
 import { ProjectManager } from '../../components/workspace/ProjectManager';
+import { MemoryManager } from '../../components/workspace/MemoryManager';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 
 const TAB_TITLES: Record<WorkspaceTabId, string> = {
-  launcher: "AI Workspace",
+  launcher: "AI Assistant",
   docs: "Document Studio",
   decks: "Presentation Creator",
   sheets: "Financial Modeler",
   diagrams: "Visual Architect",
   analyzer: "Data Analysis",
   tools: "Tool Catalog",
-  projects: "Projects & Files",
+  projects: "Projects",
+  memory: "Memory & Files",
   billing: "Plan & Usage",
 };
 
@@ -44,8 +46,8 @@ function WorkspaceContent() {
   // Industry Intelligence Context State
   const [selectedIndustry, setSelectedIndustry] = useState<IndustryContext>(INDUSTRIES[0]);
 
-  // View Mode: 'split' (engine + artifact) vs 'canvas' (spatial interconnected objects)
-  const [viewMode, setViewMode] = useState<'split' | 'canvas'>('canvas');
+  // View Mode: 'split' (assistant primary) vs 'canvas' (spatial work board)
+  const [viewMode, setViewMode] = useState<'split' | 'canvas'>('split');
 
   // Template Modal State
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -57,7 +59,7 @@ function WorkspaceContent() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [activeArtifact, setActiveArtifact] = useState<ArtifactData | null>(null);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
-  const [isCanvasVisible, setIsCanvasVisible] = useState(true);
+  const [isCanvasVisible, setIsCanvasVisible] = useState(false);
 
   // Check URL query parameters for tab and prompt
   useEffect(() => {
@@ -130,19 +132,25 @@ function WorkspaceContent() {
               industryId={selectedIndustry.id}
               onOpenStudio={(tab) => setActiveTab(tab as WorkspaceTabId)}
               onSendToConversation={(prompt) => {
-                setPendingPrompt(prompt);
+                if (prompt) setPendingPrompt(prompt);
                 setViewMode('split');
+              }}
+              onSelectArtifact={(artId) => {
+                setViewMode('split');
+                handleSelectArtifact(artId);
               }}
             />
           ) : (
-            /* DYNAMIC SPLIT-SCREEN CONVERSATIONAL ENGINE */
+            /* CONVERSATIONAL ASSISTANT PRIMARY STAGE (Optional Slide-In Artifact Canvas) */
             <div className="flex-1 flex overflow-hidden relative">
-              {/* Left Pane: Conversation Engine */}
+              {/* Left / Centered Primary Assistant */}
               <div
                 className={`transition-all duration-200 h-full flex flex-col ${
                   isCanvasFullscreen
                     ? 'hidden'
-                    : 'w-full md:w-[48%] lg:w-[46%] xl:w-[42%] shrink-0'
+                    : activeArtifact && isCanvasVisible
+                    ? 'w-full md:w-[52%] lg:w-[50%] shrink-0'
+                    : 'w-full'
                 }`}
               >
                 <ConversationPane
@@ -161,13 +169,13 @@ function WorkspaceContent() {
                 />
               </div>
 
-              {/* Right Pane: Interactive Artifact Canvas */}
-              {(isCanvasVisible || isCanvasFullscreen) && (
+              {/* Right Pane: Interactive Artifact Canvas (slides open when active or fullscreen) */}
+              {((activeArtifact && isCanvasVisible) || isCanvasFullscreen) && (
                 <div
-                  className={`transition-all duration-200 h-full flex flex-col ${
+                  className={`transition-all duration-200 h-full flex flex-col bg-surface-white dark:bg-surface-dark ${
                     isCanvasFullscreen
                       ? 'w-full'
-                      : 'hidden md:flex flex-1 min-w-0'
+                      : 'fixed inset-0 z-50 md:static flex-1 min-w-0'
                   }`}
                 >
                   <ArtifactCanvas
@@ -205,6 +213,10 @@ function WorkspaceContent() {
 
             {activeTab === 'analyzer' && (
               <SpreadsheetAnalyzer />
+            )}
+
+            {activeTab === 'memory' && (
+              <MemoryManager projectId={selectedProjectId} />
             )}
 
             {activeTab === 'projects' && (

@@ -101,6 +101,16 @@ export const api = {
     return handleResponse<T>(res);
   },
 
+  async patch<T>(url: string, body?: any, init?: RequestInit): Promise<T> {
+    const res = await fetch(url, {
+      ...init,
+      method: 'PATCH',
+      headers: buildHeaders(init?.headers, true),
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    return handleResponse<T>(res);
+  },
+
   async delete<T>(url: string, init?: RequestInit): Promise<T> {
     const res = await fetch(url, {
       ...init,

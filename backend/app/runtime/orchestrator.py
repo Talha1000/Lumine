@@ -24,6 +24,7 @@ from app.runtime.model_registry import ModelCapability
 from app.runtime.providers import provider_manager
 from app.runtime.router import model_router, RoutingDecision
 from app.services.context_engine import assemble_context
+from app.services.business_intelligence import business_intelligence
 from app.services.memory_service import maybe_extract_explicit_memory
 from app.services.tool_registry import tool_registry
 
@@ -405,7 +406,11 @@ class AIOrchestrator:
             )
             t_res = await tool_registry.execute_tool(
                 "create_deliverable",
-                {"artifact_type": atype, "title": user_message[:60].strip(), "prompt": user_message},
+                {
+                    "artifact_type": atype,
+                    "title": business_intelligence.extract_core_topic(user_message) if len(user_message) > 25 else user_message.strip(),
+                    "prompt": user_message,
+                },
             )
             yield {"event": "tool_call", "data": t_res.to_dict()}
             if t_res.success and isinstance(t_res.output, dict):
@@ -468,7 +473,7 @@ class AIOrchestrator:
             "event": "done",
             "data": {
                 "suggested_followups": [
-                    "Run a Python pandas calculation in ```python```",
+                    "Run a Python pandas calculation",
                     "Upload a PDF, CSV, or XLSX file to query",
                     "Search the web for a recent topic",
                 ]

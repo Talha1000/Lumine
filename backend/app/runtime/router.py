@@ -109,7 +109,14 @@ class ModelRouter:
         ):
             return "deliverable"
 
-        # 5. Coding & software engineering
+        # 5. Explicit live web research queries (unless user pasted code blocks)
+        if "```" not in prompt and any(
+            kw in lower
+            for kw in ["search the web", "look up", "latest ", "current ", "news ", "recent study", "verify online", "cite sources"]
+        ):
+            return "research"
+
+        # 6. Coding & software engineering
         if (
             "```" in prompt
             or re.search(r"\b(def |class |function |import |const |select .* from |traceback|exception|debug|refactor)\b", lower)
@@ -117,11 +124,8 @@ class ModelRouter:
         ):
             return "coding"
 
-        # 6. Current-information web research
-        if any(
-            kw in lower
-            for kw in ["latest", "current", "2025", "2026", "search the web", "look up", "news", "recent study", "verify online", "cite sources"]
-        ):
+        # 7. Other research markers (2025/2026)
+        if any(kw in lower for kw in ["2025", "2026"]):
             return "research"
 
         # 7. Complex reasoning / math / multi-step strategy

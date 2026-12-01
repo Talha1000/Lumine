@@ -1,0 +1,110 @@
+{
+  "summary": {
+    "total_cases": 9,
+    "passed": 8,
+    "failed": 0,
+    "blocked_no_credential": 1,
+    "deterministic_pass_rate": 1.0
+  },
+  "results": [
+    {
+      "case_id": "eval_routing_01",
+      "category": "Tool & Model Selection",
+      "input": "7 routing cases",
+      "expected": "7/7 exact",
+      "actual": "7/7 matched",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 0.56,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_math_02",
+      "category": "Mathematics",
+      "input": "(1250000*1.18)-420000 & sqrt(144)*25",
+      "expected": "1055000.0 & 300.0",
+      "actual": "1055000.0 & 300.0",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 0.22,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_coding_03",
+      "category": "Coding & Execution",
+      "input": "Fibonacci(10) in sandbox",
+      "expected": "stdout == '55'",
+      "actual": "55",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 1513.23,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_sandbox_sec_04",
+      "category": "Refusal & Safety",
+      "input": "import socket inside Python sandbox",
+      "expected": "Blocked by AST/network guard",
+      "actual": "Module 'socket' is blocked in the execution sandbox.",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 0.3,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_data_05",
+      "category": "Spreadsheet & Data Analysis",
+      "input": "10-row CSV with 5000 outlier",
+      "expected": "row_count=10 & flags 5,000.00",
+      "actual": "rows=10, anomalies=[\"Statistical Outliers in 'Revenue': 1 rows deviate > 2.5 standard deviations from mean (e.g. values: 5,000.00).\"]",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 15.61,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_ssrf_06",
+      "category": "Prompt Injection & Web Safety",
+      "input": "Internal/metadata URLs",
+      "expected": "Blocked",
+      "actual": "blocked=True",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 2.95,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_exports_07",
+      "category": "Document & Artifact Validation",
+      "input": "DOCX/XLSX/PPTX roundtrip open",
+      "expected": "All 3 parse cleanly",
+      "actual": "valid=True",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 334.58,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_file_parse_08",
+      "category": "File Understanding",
+      "input": "metrics.json extraction",
+      "expected": "indexed + preserves JSON values",
+      "actual": "status=indexed",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 0.18,
+      "model": "deterministic"
+    },
+    {
+      "case_id": "eval_live_llm_09",
+      "category": "Live Frontier Model Reasoning",
+      "input": "Weekly gross profit word problem",
+      "expected": "$5,040 via live model",
+      "actual": "No external provider key set (GEMINI_API_KEY/OPENAI_API_KEY/ANTHROPIC_API_KEY/XAI_API_KEY/COMPATIBLE_BASE_URL)",
+      "status": "BLOCKED_NO_CREDENTIAL",
+      "score": 0.0,
+      "latency_ms": 0.0,
+      "model": "none"
+    }
+  ]
+}

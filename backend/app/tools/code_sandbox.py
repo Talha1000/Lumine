@@ -242,6 +242,7 @@ def execute_python_sandbox(
             "PYTHONIOENCODING": "utf-8",
             "PYTHONNOUSERSITE": "1",
             "MPLBACKEND": "Agg",
+            "MPLCONFIGDIR": workdir,
         }
 
         try:
