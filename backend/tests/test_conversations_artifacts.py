@@ -10,11 +10,18 @@ async def test_tool_registry_calculate():
     assert res.output["result"] == 1925000.0
 
 @pytest.mark.asyncio
-async def test_tool_registry_business_research():
-    res = tool_registry.business_research("B2B SaaS Growth Rates")
+async def test_tool_registry_web_research_and_ssrf_guard():
+    from app.tools.web_research import is_safe_public_url
+    safe_pub, _ = is_safe_public_url("https://example.com")
+    safe_local, reason = is_safe_public_url("http://127.0.0.1:8001/health")
+    safe_meta, _ = is_safe_public_url("http://169.254.169.254/latest/meta-data/")
+    assert safe_pub is True
+    assert safe_local is False and reason is not None
+    assert safe_meta is False
+
+    res = await tool_registry.execute_tool("run_python", {"code": "print(sum([10, 20, 30]))"})
     assert res.success is True
-    assert len(res.output["citations"]) > 0
-    assert any("sec.gov" in c["url"] or "bvp.com" in c["url"] or "stlouisfed.org" in c["url"] for c in res.output["citations"])
+    assert "60" in res.output["stdout"]
 
 @pytest.mark.asyncio
 async def test_tool_registry_dataset_analysis():

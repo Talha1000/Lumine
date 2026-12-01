@@ -1,11 +1,14 @@
 import time
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.user import User
 from app.models.task import AITask
 from app.models.document import Document
+from app.models.project import Project
+from app.models.workspace import Workspace
 from app.schemas.ai import (
     AIClassifyRequest, AIClassifyResponse,
     AIDocumentRequest, AIDocumentResponse,
@@ -19,6 +22,15 @@ from app.services.billing_service import check_user_entitlement, consume_credits
 from app.services.gemini_provider import ai_provider
 
 router = APIRouter(prefix="/ai", tags=["AI Solutions"])
+
+
+async def _assert_project_owned(project_id: Optional[str], user: Optional[User], db: AsyncSession) -> None:
+    if project_id and user:
+        res = await db.execute(
+            select(Project).join(Workspace).where(Project.id == project_id, Workspace.owner_id == user.id)
+        )
+        if not res.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Unauthorized project reference.")
 
 @router.post("/classify", response_model=AIClassifyResponse)
 async def classify_intent(
@@ -55,6 +67,7 @@ async def generate_document(
     
     if current_user:
         await check_user_entitlement(current_user.id, action_type="document_generation", cost_credits=credit_cost, db=db)
+        await _assert_project_owned(payload.project_id, current_user, db)
 
     result = await ai_provider.generate_document(
         title=payload.title,
@@ -112,6 +125,7 @@ async def generate_presentation(
     
     if current_user:
         await check_user_entitlement(current_user.id, action_type="presentation_generation", cost_credits=credit_cost, db=db)
+        await _assert_project_owned(payload.project_id, current_user, db)
 
     result = await ai_provider.generate_presentation(
         topic=payload.topic,
@@ -168,6 +182,7 @@ async def generate_spreadsheet(
 
     if current_user:
         await check_user_entitlement(current_user.id, action_type="spreadsheet_generation", cost_credits=credit_cost, db=db)
+        await _assert_project_owned(payload.project_id, current_user, db)
 
     result = await ai_provider.generate_spreadsheet(
         title=payload.title,
@@ -224,6 +239,7 @@ async def generate_diagram(
 
     if current_user:
         await check_user_entitlement(current_user.id, action_type="diagram_generation", cost_credits=credit_cost, db=db)
+        await _assert_project_owned(payload.project_id, current_user, db)
 
     result = await ai_provider.generate_diagram(
         title=payload.title,

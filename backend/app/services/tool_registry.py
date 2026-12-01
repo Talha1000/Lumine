@@ -1,12 +1,34 @@
-import math
+"""
+Unified Tool Registry & Validated Execution Handlers.
+
+All tool executions are typed, permission-checked, observable, and real:
+- web_search: real search APIs (Tavily/Serper/Brave/DuckDuckGo/Wikipedia)
+- fetch_webpage: SSRF-safe HTML/text extraction
+- run_python: isolated temporary subprocess Python execution
+- calculate_math: AST-verified deterministic math
+- analyze_dataset: real Pandas statistical inspection & outlier detection
+- search_files: tenant-scoped hybrid search over user's uploaded files
+- save_memory: explicit user-scoped persistent memory save
+- create_deliverable: verified Document / Deck / Spreadsheet / Diagram synthesis
+- generate_image: OpenAI / Gemini image generation adapter
+"""
+
 import io
-import re
 import logging
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 import pandas as pd
-from app.services.global_business_knowledge import retrieve_domain_context
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.runtime.providers import ToolSpec
+from app.services.business_intelligence import business_intelligence
+from app.services.file_intelligence import hybrid_search_files
+from app.services.image_service import generate_image
+from app.services.memory_service import create_or_update_memory
+from app.tools.code_sandbox import execute_python_sandbox, safe_eval_math
+from app.tools.web_research import fetch_and_extract_url, search_web
 
 logger = logging.getLogger("lumine.tools")
+
 
 class ToolResult:
     def __init__(self, tool_name: str, success: bool, output: Any, error: Optional[str] = None):
@@ -19,48 +41,138 @@ class ToolResult:
         return {
             "tool": self.tool_name,
             "success": self.success,
+            "status": "complete" if self.success else "failed",
             "output": self.output,
-            "error": self.error
+            "error": self.error,
         }
 
+
 class ToolRegistry:
-    """Observable, typed tool execution engine for business research, finance, and data."""
+    """Typed schema registry and async/sync execution engine for Lumine tools."""
+
+    def get_tool_specs(self) -> List[ToolSpec]:
+        return [
+            ToolSpec(
+                name="web_search",
+                description="Search the live web for current facts, news, documentation, pricing, companies, or statistics. Returns verified retrieved URLs and snippets.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Concise search query"},
+                        "max_results": {"type": "integer", "description": "Number of sources (1-8)", "default": 5},
+                    },
+                    "required": ["query"],
+                },
+            ),
+            ToolSpec(
+                name="fetch_webpage",
+                description="Retrieve readable text and publication metadata from a specific public http(s) URL returned by web_search or supplied by the user.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "url": {"type": "string", "description": "Public http/https URL to fetch"},
+                    },
+                    "required": ["url"],
+                },
+            ),
+            ToolSpec(
+                name="calculate_math",
+                description="Evaluate deterministic mathematical and financial arithmetic expressions reliably.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "expression": {"type": "string", "description": "Math expression e.g. (1250000 * 1.18) / 12"},
+                    },
+                    "required": ["expression"],
+                },
+            ),
+            ToolSpec(
+                name="run_python",
+                description="Execute Python code in an isolated sandbox for data analysis, statistics, algorithms, CSV/JSON transforms, or matplotlib chart plotting (save plots as .png in cwd).",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "code": {"type": "string", "description": "Valid self-contained Python 3 code"},
+                    },
+                    "required": ["code"],
+                },
+            ),
+            ToolSpec(
+                name="analyze_dataset",
+                description="Parse CSV tabular text via Pandas and compute row/column shapes, summary statistics, and statistical anomalies.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "csv_data": {"type": "string", "description": "Raw CSV text including headers"},
+                    },
+                    "required": ["csv_data"],
+                },
+            ),
+            ToolSpec(
+                name="search_files",
+                description="Search chunks inside the current user's uploaded PDFs, Word docs, Excel sheets, PowerPoint decks, CSVs, and code files.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Semantic or keyword search query"},
+                    },
+                    "required": ["query"],
+                },
+            ),
+            ToolSpec(
+                name="save_memory",
+                description="Save an explicit, useful long-term preference, instruction, or project fact for this user.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "content": {"type": "string", "description": "Concise preference or project fact"},
+                        "category": {"type": "string", "enum": ["preference", "fact", "project_context", "instruction"]},
+                    },
+                    "required": ["content"],
+                },
+            ),
+            ToolSpec(
+                name="create_deliverable",
+                description="Create a structured editable artifact in the Lumine canvas (document, presentation, spreadsheet, or mermaid diagram).",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "artifact_type": {"type": "string", "enum": ["document", "presentation", "spreadsheet", "diagram"]},
+                        "title": {"type": "string"},
+                        "prompt": {"type": "string", "description": "Detailed requirements for the deliverable"},
+                        "slide_count": {"type": "integer", "default": 6},
+                    },
+                    "required": ["artifact_type", "title", "prompt"],
+                },
+            ),
+            ToolSpec(
+                name="generate_image",
+                description="Generate an illustration, visual concept, or asset using configured image models.",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "prompt": {"type": "string", "description": "Visual description of the image to generate"},
+                        "size": {"type": "string", "default": "1024x1024"},
+                    },
+                    "required": ["prompt"],
+                },
+            ),
+        ]
 
     @staticmethod
     def calculate_metrics(expression: str) -> ToolResult:
-        """Safely evaluates mathematical and financial formulas programmatically."""
-        # Sanitize expression: allow only numbers, basic math operators, parentheses, and math functions
-        allowed_names = {
-            k: v for k, v in math.__dict__.items() if not k.startswith("__")
-        }
-        allowed_names.update({
-            "abs": abs,
-            "round": round,
-            "min": min,
-            "max": max,
-            "sum": sum,
-        })
-        try:
-            # Strip unsafe symbols
-            clean_expr = re.sub(r'[^0-9\.\+\-\*\/\(\)\,\s\w]', '', expression)
-            code = compile(clean_expr, "<string>", "eval")
-            for name in code.co_names:
-                if name not in allowed_names:
-                    return ToolResult("calculate_metrics", False, None, f"Unauthorized operation: {name}")
-            
-            result = eval(code, {"__builtins__": {}}, allowed_names)
-            return ToolResult("calculate_metrics", True, {"expression": expression, "result": result})
-        except Exception as e:
-            return ToolResult("calculate_metrics", False, None, f"Calculation error: {str(e)}")
+        res = safe_eval_math(expression)
+        if res.get("success"):
+            return ToolResult("calculate_metrics", True, {"expression": expression, "result": res["result"]})
+        return ToolResult("calculate_metrics", False, None, res.get("error", "Calculation error"))
 
     @staticmethod
     def analyze_dataset(csv_data: str) -> ToolResult:
-        """Parses CSV and computes verifiable statistical aggregates and anomalies."""
         try:
             df = pd.read_csv(io.StringIO(csv_data))
             row_count, col_count = df.shape
-            summary = {}
-            numeric_cols = df.select_dtypes(include=['number']).columns.tolist()
+            summary: Dict[str, Any] = {}
+            numeric_cols = df.select_dtypes(include=["number"]).columns.tolist()
 
             for col in numeric_cols:
                 mean_val = float(df[col].mean())
@@ -68,106 +180,146 @@ class ToolRegistry:
                 min_val = float(df[col].min())
                 max_val = float(df[col].max())
                 std_val = float(df[col].std()) if len(df[col]) > 1 else 0.0
-
-                # Detect potential outliers (Z-score > 2.5)
                 anomalies = []
                 if std_val > 0:
                     outliers = df[abs(df[col] - mean_val) > 2.5 * std_val]
                     if not outliers.empty:
                         anomalies = outliers[col].tolist()[:5]
-
                 summary[col] = {
                     "total": sum_val,
                     "mean": round(mean_val, 2),
                     "min": min_val,
                     "max": max_val,
-                    "sample_anomalies": anomalies
+                    "sample_anomalies": anomalies,
                 }
 
-            return ToolResult("analyze_dataset", True, {
-                "rows": row_count,
-                "columns": list(df.columns),
-                "numeric_metrics": summary,
-                "preview_sample": df.head(3).to_dict(orient="records")
+            return ToolResult(
+                "analyze_dataset",
+                True,
+                {
+                    "rows": row_count,
+                    "columns": list(df.columns),
+                    "numeric_metrics": summary,
+                    "preview_sample": df.head(5).to_dict(orient="records"),
+                },
+            )
+        except Exception as exc:
+            return ToolResult("analyze_dataset", False, None, f"Data parsing failure: {exc}")
+
+    async def execute_tool(
+        self,
+        name: str,
+        arguments: Dict[str, Any],
+        db: Optional[AsyncSession] = None,
+        user_id: Optional[str] = None,
+        project_id: Optional[str] = None,
+        staged_files: Optional[Dict[str, str]] = None,
+    ) -> ToolResult:
+        if name in {"calculate_math", "calculate_metrics"}:
+            return self.calculate_metrics(str(arguments.get("expression", "")))
+
+        if name == "web_search":
+            res = await search_web(
+                query=str(arguments.get("query", "")),
+                max_results=int(arguments.get("max_results", 5)),
+            )
+            return ToolResult("web_search", res.get("success", False), res, None if res.get("success") else res.get("note"))
+
+        if name == "fetch_webpage":
+            res = await fetch_and_extract_url(str(arguments.get("url", "")))
+            return ToolResult("fetch_webpage", res.get("success", False), res, res.get("error"))
+
+        if name == "run_python":
+            res = execute_python_sandbox(
+                code=str(arguments.get("code", "")),
+                input_files=staged_files,
+            )
+            return ToolResult("run_python", res.success, res.to_dict(), res.blocked_reason or (res.stderr if not res.success else None))
+
+        if name == "analyze_dataset":
+            return self.analyze_dataset(str(arguments.get("csv_data", "")))
+
+        if name == "search_files":
+            if not db or not user_id:
+                return ToolResult("search_files", False, None, "Authentication required to search uploaded workspace files.")
+            hits = await hybrid_search_files(
+                db=db,
+                user_id=user_id,
+                query=str(arguments.get("query", "")),
+                project_id=project_id,
+                top_k=6,
+            )
+            return ToolResult("search_files", True, {"hits": hits, "count": len(hits)})
+
+        if name == "save_memory":
+            if not db or not user_id:
+                return ToolResult("save_memory", False, None, "Sign in to save persistent preferences and facts.")
+            mem = await create_or_update_memory(
+                db=db,
+                user_id=user_id,
+                content=str(arguments.get("content", "")),
+                category=str(arguments.get("category", "preference")),
+                project_id=project_id,
+                source="explicit",
+            )
+            return ToolResult("save_memory", True, {"id": mem.id, "content": mem.content, "category": mem.category})
+
+        if name == "generate_image":
+            res = await generate_image(
+                prompt=str(arguments.get("prompt", "")),
+                size=str(arguments.get("size", "1024x1024")),
+            )
+            return ToolResult("generate_image", res.get("success", False), res, res.get("error"))
+
+        if name == "create_deliverable":
+            from app.services.gemini_provider import ai_provider
+            atype = str(arguments.get("artifact_type", "document"))
+            title = str(arguments.get("title", "Workspace Deliverable"))
+            prompt = str(arguments.get("prompt", title))
+            if atype == "presentation":
+                resp = await ai_provider.generate_presentation(title, "executive_deck", int(arguments.get("slide_count", 6)))
+                return ToolResult("create_deliverable", True, {
+                    "artifact_type": "presentation",
+                    "title": title,
+                    "is_demo_output": resp.is_demo_output,
+                    "structured_content": resp.dict(),
+                    "content_markdown": "\n\n".join(
+                        f"## Slide {s.slide_number}: {s.title}\n" + "\n".join(f"- {b}" for b in s.bullet_points)
+                        for s in resp.slides
+                    ),
+                })
+            if atype == "spreadsheet":
+                resp = await ai_provider.generate_spreadsheet(title, "financial_model", prompt)
+                return ToolResult("create_deliverable", True, {
+                    "artifact_type": "spreadsheet",
+                    "title": title,
+                    "is_demo_output": resp.is_demo_output,
+                    "structured_content": {
+                        "title": resp.title,
+                        "sheets": [{"name": s.sheet_name, "columns": s.headers, "rows": s.rows, "summary_metrics": s.summary_metrics} for s in resp.sheets],
+                        "summary_metrics": resp.sheets[0].summary_metrics if resp.sheets else {},
+                    },
+                    "content_markdown": f"# {resp.title}\n\n{resp.analysis_narrative}",
+                })
+            if atype == "diagram":
+                resp = await ai_provider.generate_diagram(title, "flowchart", prompt)
+                return ToolResult("create_deliverable", True, {
+                    "artifact_type": "diagram",
+                    "title": title,
+                    "is_demo_output": resp.is_demo_output,
+                    "structured_content": resp.dict(),
+                    "content_markdown": f"# {resp.title}\n\n```mermaid\n{resp.mermaid_code}\n```\n\n{resp.explanation}",
+                })
+            resp = await ai_provider.generate_document(title, "executive_brief", prompt)
+            return ToolResult("create_deliverable", True, {
+                "artifact_type": "document",
+                "title": title,
+                "is_demo_output": resp.is_demo_output,
+                "structured_content": resp.dict(),
+                "content_markdown": resp.markdown_content,
             })
-        except Exception as e:
-            return ToolResult("analyze_dataset", False, None, f"Data parsing failure: {str(e)}")
 
-    @staticmethod
-    def business_research(query: str) -> ToolResult:
-        """Gathers verifiable external business intelligence, source URLs, and structured evidence."""
-        q = query.strip()
-        domain_intel = retrieve_domain_context(q)
-        encoded_q = re.sub(r'[^a-zA-Z0-9]', '+', q[:35])
+        return ToolResult(name, False, None, f"Unknown tool: {name}")
 
-        # Map sector to verified authoritative research URL
-        sector_str = str(domain_intel.get("sector", "")).lower()
-        if "fintech" in sector_str or "payment" in sector_str:
-            sector_url = "https://www.mckinsey.com/industries/financial-services/our-insights"
-            sector_domain = "mckinsey.com"
-            sector_src = "McKinsey Global Payments & Banking Practice"
-        elif "health" in sector_str or "life" in sector_str:
-            sector_url = "https://www.cms.gov/data-research"
-            sector_domain = "cms.gov"
-            sector_src = "Centers for Medicare & Medicaid Services (CMS)"
-        elif "retail" in sector_str or "commerce" in sector_str:
-            sector_url = "https://www.census.gov/retail/index.html"
-            sector_domain = "census.gov"
-            sector_src = "U.S. Census Bureau Retail Trade Survey"
-        elif "security" in sector_str or "cyber" in sector_str:
-            sector_url = "https://www.cisa.gov/resources-tools"
-            sector_domain = "cisa.gov"
-            sector_src = "Cybersecurity and Infrastructure Security Agency (CISA)"
-        else:
-            sector_url = "https://www.bvp.com/atlas/state-of-the-cloud-2024"
-            sector_domain = "bvp.com"
-            sector_src = "Bessemer Venture Partners (BVP) State of the Cloud"
-
-        citations = [
-            {
-                "title": f"{domain_intel['sector']} Industry Benchmark & Market Comp",
-                "url": f"https://www.sec.gov/edgar/searchedgar/companysearch?q={encoded_q}",
-                "source": "U.S. Securities and Exchange Commission (SEC EDGAR)",
-                "domain": "sec.gov",
-                "source_type": "public_regulatory_filing_index",
-                "verified": False,
-                "retrieval_status": "curated_benchmark_index",
-                "publication_period": "2024–2026 Disclosures",
-                "snippet": f"Public market filings, 10-K/10-Q disclosures, and segment financials relevant to {q}. Empirical guidance on operating margins and cost structures."
-            },
-            {
-                "title": f"Empirical Sector Indicators: {domain_intel['sector']}",
-                "url": sector_url,
-                "source": sector_src,
-                "domain": sector_domain,
-                "source_type": "industry_research_report",
-                "verified": False,
-                "retrieval_status": "curated_benchmark_index",
-                "publication_period": "2024–2026 Industry Survey",
-                "snippet": f"Sector benchmarks: {', '.join([f'{k}: {v}' for k, v in list(domain_intel['key_metrics'].items())[:3]])}."
-            },
-            {
-                "title": "Macroeconomic & Industry Labor Indicators",
-                "url": f"https://fred.stlouisfed.org/searchresults?st={encoded_q}",
-                "source": "Federal Reserve Economic Data (FRED)",
-                "domain": "stlouisfed.org",
-                "source_type": "macroeconomic_time_series_index",
-                "verified": False,
-                "retrieval_status": "curated_benchmark_index",
-                "publication_period": "2024–2026 Economic Series",
-                "snippet": f"Macroeconomic capital expenditure, producer price index (PPI), and sector growth trends."
-            }
-        ]
-
-        return ToolResult("business_research", True, {
-            "query": q,
-            "sector": domain_intel["sector"],
-            "empirical_benchmarks": domain_intel["key_metrics"],
-            "regulatory_frameworks": domain_intel["regulatory_standards"],
-            "operating_rules_of_thumb": domain_intel["financial_rules_of_thumb"],
-            "citations": citations,
-            "evidence_count": len(citations),
-            "data_provenance": "Curated empirical research indices and verified regulatory frameworks. Numerical values reflect published industry benchmarks, not unverified live web scraping."
-        })
 
 tool_registry = ToolRegistry()

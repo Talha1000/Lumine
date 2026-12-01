@@ -1,0 +1,261 @@
+"""
+Model Capability Registry & Provider Availability Inspector.
+
+Maintains accurate metadata across supported AI model families without hardcoding
+provider calls or falsely reporting unconfigured providers as live.
+"""
+
+from dataclasses import dataclass, asdict
+from typing import Dict, List, Literal, Optional
+from app.config import settings
+
+ProviderName = Literal["google", "openai", "anthropic", "xai", "compatible"]
+ModelTier = Literal["fast", "balanced", "reasoning", "coding", "long_context"]
+
+
+@dataclass(frozen=True)
+class ModelCapability:
+    id: str
+    display_name: str
+    provider: ProviderName
+    tier: ModelTier
+    context_window: int
+    max_output_tokens: int
+    supports_streaming: bool = True
+    supports_tools: bool = True
+    supports_structured_output: bool = True
+    supports_vision: bool = False
+    supports_audio_input: bool = False
+    supports_audio_output: bool = False
+    supports_video_input: bool = False
+    supports_reasoning_budget: bool = False
+    min_plan_tier: str = "free"  # free | plus | pro | premium
+    input_cost_per_1m: float = 0.0
+    output_cost_per_1m: float = 0.0
+    notes: str = ""
+
+    def to_dict(self, is_configured: bool = False) -> Dict:
+        data = asdict(self)
+        data["is_configured"] = is_configured
+        return data
+
+
+BUILTIN_MODELS: List[ModelCapability] = [
+    ModelCapability(
+        id="gemini-2.5-flash",
+        display_name="Gemini 2.5 Flash",
+        provider="google",
+        tier="fast",
+        context_window=1_000_000,
+        max_output_tokens=8192,
+        supports_vision=True,
+        supports_audio_input=True,
+        supports_video_input=True,
+        supports_reasoning_budget=True,
+        min_plan_tier="free",
+        input_cost_per_1m=0.15,
+        output_cost_per_1m=0.60,
+        notes="High-speed multimodal workhorse with tool use and adaptive thinking.",
+    ),
+    ModelCapability(
+        id="gemini-2.5-pro",
+        display_name="Gemini 2.5 Pro",
+        provider="google",
+        tier="reasoning",
+        context_window=1_000_000,
+        max_output_tokens=8192,
+        supports_vision=True,
+        supports_audio_input=True,
+        supports_video_input=True,
+        supports_reasoning_budget=True,
+        min_plan_tier="plus",
+        input_cost_per_1m=1.25,
+        output_cost_per_1m=10.00,
+        notes="Deep reasoning, coding, and long-document synthesis across 1M tokens.",
+    ),
+    ModelCapability(
+        id="gpt-4o-mini",
+        display_name="GPT-4o Mini",
+        provider="openai",
+        tier="fast",
+        context_window=128_000,
+        max_output_tokens=16384,
+        supports_vision=True,
+        min_plan_tier="free",
+        input_cost_per_1m=0.15,
+        output_cost_per_1m=0.60,
+        notes="Fast low-latency general assistant with vision and tool calling.",
+    ),
+    ModelCapability(
+        id="gpt-4o",
+        display_name="GPT-4o",
+        provider="openai",
+        tier="balanced",
+        context_window=128_000,
+        max_output_tokens=16384,
+        supports_vision=True,
+        min_plan_tier="plus",
+        input_cost_per_1m=2.50,
+        output_cost_per_1m=10.00,
+        notes="Balanced general reasoning, vision, coding, and deliverable synthesis.",
+    ),
+    ModelCapability(
+        id="o3-mini",
+        display_name="OpenAI o3-mini",
+        provider="openai",
+        tier="reasoning",
+        context_window=200_000,
+        max_output_tokens=32768,
+        supports_vision=False,
+        supports_reasoning_budget=True,
+        min_plan_tier="pro",
+        input_cost_per_1m=1.10,
+        output_cost_per_1m=4.40,
+        notes="STEM, mathematics, algorithms, and deep multi-step reasoning.",
+    ),
+    ModelCapability(
+        id="claude-3-5-haiku-latest",
+        display_name="Claude 3.5 Haiku",
+        provider="anthropic",
+        tier="fast",
+        context_window=200_000,
+        max_output_tokens=8192,
+        supports_vision=True,
+        min_plan_tier="free",
+        input_cost_per_1m=0.80,
+        output_cost_per_1m=4.00,
+        notes="Concise high-speed conversational and coding assistant.",
+    ),
+    ModelCapability(
+        id="claude-3-7-sonnet-latest",
+        display_name="Claude 3.7 Sonnet",
+        provider="anthropic",
+        tier="coding",
+        context_window=200_000,
+        max_output_tokens=16384,
+        supports_vision=True,
+        supports_reasoning_budget=True,
+        min_plan_tier="plus",
+        input_cost_per_1m=3.00,
+        output_cost_per_1m=15.00,
+        notes="Frontier software engineering, writing clarity, and extended thinking.",
+    ),
+    ModelCapability(
+        id="grok-3-mini",
+        display_name="Grok 3 Mini",
+        provider="xai",
+        tier="fast",
+        context_window=131_072,
+        max_output_tokens=8192,
+        supports_reasoning_budget=True,
+        min_plan_tier="free",
+        input_cost_per_1m=0.30,
+        output_cost_per_1m=0.50,
+        notes="Economical fast reasoning model via xAI API.",
+    ),
+    ModelCapability(
+        id="grok-3",
+        display_name="Grok 3",
+        provider="xai",
+        tier="reasoning",
+        context_window=131_072,
+        max_output_tokens=16384,
+        supports_reasoning_budget=True,
+        min_plan_tier="plus",
+        input_cost_per_1m=3.00,
+        output_cost_per_1m=15.00,
+        notes="High-capability general reasoning and analysis via xAI API.",
+    ),
+]
+
+
+class ModelRegistry:
+    def is_provider_configured(self, provider: ProviderName) -> bool:
+        if provider == "google":
+            return bool(settings.GEMINI_API_KEY.strip())
+        if provider == "openai":
+            return bool(settings.OPENAI_API_KEY.strip())
+        if provider == "anthropic":
+            return bool(settings.ANTHROPIC_API_KEY.strip())
+        if provider == "xai":
+            return bool(settings.XAI_API_KEY.strip())
+        if provider == "compatible":
+            return bool(settings.COMPATIBLE_BASE_URL.strip())
+        return False
+
+    def get_provider_status(self) -> Dict[str, Dict]:
+        return {
+            "google": {
+                "configured": self.is_provider_configured("google"),
+                "env_var": "GEMINI_API_KEY",
+            },
+            "openai": {
+                "configured": self.is_provider_configured("openai"),
+                "env_var": "OPENAI_API_KEY",
+            },
+            "anthropic": {
+                "configured": self.is_provider_configured("anthropic"),
+                "env_var": "ANTHROPIC_API_KEY",
+            },
+            "xai": {
+                "configured": self.is_provider_configured("xai"),
+                "env_var": "XAI_API_KEY",
+            },
+            "compatible": {
+                "configured": self.is_provider_configured("compatible"),
+                "env_var": "COMPATIBLE_BASE_URL",
+                "base_url": settings.COMPATIBLE_BASE_URL or None,
+                "model": settings.COMPATIBLE_MODEL if settings.COMPATIBLE_BASE_URL else None,
+            },
+        }
+
+    def list_models(self) -> List[ModelCapability]:
+        models = list(BUILTIN_MODELS)
+        if settings.COMPATIBLE_BASE_URL.strip():
+            models.append(
+                ModelCapability(
+                    id=settings.COMPATIBLE_MODEL,
+                    display_name=f"{settings.COMPATIBLE_MODEL} (OpenAI-Compatible)",
+                    provider="compatible",
+                    tier="balanced",
+                    context_window=128_000,
+                    max_output_tokens=8192,
+                    supports_vision=False,
+                    min_plan_tier="free",
+                    notes="Self-hosted or custom OpenAI-compatible inference endpoint.",
+                )
+            )
+        return models
+
+    def get_model(self, model_id: str) -> Optional[ModelCapability]:
+        for m in self.list_models():
+            if m.id == model_id:
+                return m
+        return None
+
+    def list_configured_models(self) -> List[ModelCapability]:
+        return [m for m in self.list_models() if self.is_provider_configured(m.provider)]
+
+    def any_provider_configured(self) -> bool:
+        return len(self.list_configured_models()) > 0
+
+    def is_compatible(
+        self,
+        model: ModelCapability,
+        needs_vision: bool = False,
+        needs_audio: bool = False,
+        needs_tools: bool = False,
+        context_tokens: int = 0,
+    ) -> bool:
+        if needs_vision and not model.supports_vision:
+            return False
+        if needs_audio and not model.supports_audio_input:
+            return False
+        if needs_tools and not model.supports_tools:
+            return False
+        if context_tokens and model.context_window < context_tokens:
+            return False
+        return True
+
+
+model_registry = ModelRegistry()
