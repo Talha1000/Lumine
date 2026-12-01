@@ -16,8 +16,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     
-    # Database (Default to SQLite for effortless local dev, swappable to PostgreSQL)
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./lumine.db")
+    # Database (Default to SQLite for local dev; use /tmp on read-only serverless filesystems or PostgreSQL via DATABASE_URL)
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL",
+        "sqlite+aiosqlite:////tmp/lumine.db" if os.getenv("VERCEL") else "sqlite+aiosqlite:///./lumine.db",
+    )
     
     # AI Provider
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
@@ -26,9 +29,10 @@ class Settings(BaseSettings):
     AI_EMBEDDING_MODEL: str = os.getenv("AI_EMBEDDING_MODEL", "text-embedding-004")
     
     # Storage
-    STORAGE_DIR: str = os.path.join(os.getcwd(), "storage")
-    UPLOAD_DIR: str = os.path.join(os.getcwd(), "storage", "uploads")
-    EXPORT_DIR: str = os.path.join(os.getcwd(), "storage", "exports")
+    _BASE_STORAGE: str = "/tmp/lumine_storage" if os.getenv("VERCEL") else os.path.join(os.getcwd(), "storage")
+    STORAGE_DIR: str = _BASE_STORAGE
+    UPLOAD_DIR: str = os.path.join(_BASE_STORAGE, "uploads")
+    EXPORT_DIR: str = os.path.join(_BASE_STORAGE, "exports")
     
     # CORS
     CORS_ORIGINS: List[str] = [
