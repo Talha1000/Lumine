@@ -99,6 +99,7 @@ interface ConversationPaneProps {
   onArtifactCreated?: (artifact: any) => void;
   onSelectArtifact?: (artifactId: string) => void;
   activeArtifactId?: string | null;
+  onOpenCredentials?: () => void;
 }
 
 export const ConversationPane: React.FC<ConversationPaneProps> = ({
@@ -111,6 +112,7 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
   onArtifactCreated,
   onSelectArtifact,
   activeArtifactId,
+  onOpenCredentials,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -161,18 +163,26 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
 
   // Load real model capabilities & configuration status from backend
   useEffect(() => {
-    api
-      .get<{ any_configured: boolean; models: RuntimeModelOption[] }>('/api/v1/runtime/models')
-      .then((res) => {
-        setAvailableModels(res.models || []);
-        setAnyLlmConfigured(Boolean(res.any_configured));
-        setActiveRoutingLabel(
-          res.any_configured ? 'Auto · Multi-provider' : 'Local Runtime (Add API Key for LLM)'
-        );
-      })
-      .catch(() => {
-        setActiveRoutingLabel('Runtime status unavailable');
-      });
+    const refreshModels = () => {
+      api
+        .get<{ any_configured: boolean; models: RuntimeModelOption[] }>('/api/v1/runtime/models')
+        .then((res) => {
+          setAvailableModels(res.models || []);
+          setAnyLlmConfigured(Boolean(res.any_configured));
+          setActiveRoutingLabel(
+            res.any_configured ? 'Auto · Multi-provider' : 'Local Runtime · Add API Key'
+          );
+        })
+        .catch(() => {
+          setActiveRoutingLabel('Runtime status unavailable');
+        });
+    };
+
+    refreshModels();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('lumine:credentials_updated', refreshModels);
+      return () => window.removeEventListener('lumine:credentials_updated', refreshModels);
+    }
   }, []);
 
   useEffect(() => {
@@ -666,6 +676,16 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
               </option>
             ))}
           </select>
+
+          {!anyLlmConfigured && onOpenCredentials && (
+            <button
+              type="button"
+              onClick={onOpenCredentials}
+              className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand-clay/10 text-brand-clay border border-brand-clay/25 hover:bg-brand-clay/15 transition-colors shrink-0"
+            >
+              Configure API key...
+            </button>
+          )}
 
           {industryName && (
             <span className="hidden xl:inline-block text-[10.5px] text-ink-secondary dark:text-ink-secondary-dark px-2 py-0.5 rounded-full bg-canvas-light-subtle dark:bg-surface-dark-elevated truncate max-w-[130px]">
@@ -1232,7 +1252,18 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
 
           <div className="mt-2 flex items-center justify-between text-[11px] text-ink-muted px-1">
             <span>Shift+Enter for newline</span>
-            <span className="font-mono truncate max-w-[260px]">{activeRoutingLabel}</span>
+            {onOpenCredentials ? (
+              <button
+                type="button"
+                onClick={onOpenCredentials}
+                className="font-mono truncate max-w-[260px] hover:text-brand-clay transition-colors underline-offset-2 hover:underline"
+                title="Manage external model provider credentials"
+              >
+                {activeRoutingLabel}
+              </button>
+            ) : (
+              <span className="font-mono truncate max-w-[260px]">{activeRoutingLabel}</span>
+            )}
           </div>
         </div>
       </div>

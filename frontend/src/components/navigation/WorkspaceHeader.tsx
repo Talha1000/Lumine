@@ -13,7 +13,8 @@ import {
   LogOut,
   Layers,
   Columns,
-  BookOpen
+  BookOpen,
+  KeyRound
 } from 'lucide-react';
 import { IndustrySelector, IndustryContext } from '../workspace/IndustrySelector';
 
@@ -26,6 +27,7 @@ interface WorkspaceHeaderProps {
   viewMode?: 'split' | 'canvas';
   onToggleViewMode?: (mode: 'split' | 'canvas') => void;
   onOpenTemplates?: () => void;
+  onOpenCredentials?: () => void;
 }
 
 export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
@@ -36,7 +38,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   activeTab = 'launcher',
   viewMode = 'split',
   onToggleViewMode,
-  onOpenTemplates
+  onOpenTemplates,
+  onOpenCredentials
 }) => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -61,33 +64,33 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   }, []);
 
   return (
-    <header className="h-14 w-full border-b border-hairline-light dark:border-hairline-dark bg-canvas-light/95 dark:bg-canvas-dark/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-40 relative transition-colors">
+    <header className="h-14 w-full border-b border-hairline-light dark:border-hairline-dark bg-canvas-light/95 dark:bg-canvas-dark/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 z-40 relative transition-colors">
       {/* Left: Mobile Drawer Trigger, Breadcrumb & Industry Selector */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           onClick={onMobileMenuToggle}
-          className="p-1.5 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark sm:hidden"
+          className="p-1.5 rounded-lg text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark sm:hidden shrink-0"
           aria-label="Open sidebar"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-1.5 text-xs min-w-0">
           <Link
             href="/"
-            className="text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark transition-colors font-medium"
+            className="hidden lg:inline text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark transition-colors font-medium whitespace-nowrap"
           >
             Lumine
           </Link>
-          <span className="text-hairline-light dark:text-hairline-dark">/</span>
-          <span className="font-semibold text-ink-primary dark:text-ink-dark truncate">
+          <span className="hidden lg:inline text-hairline-light dark:text-hairline-dark">/</span>
+          <span className="font-semibold text-ink-primary dark:text-ink-dark truncate whitespace-nowrap">
             {currentStudioName}
           </span>
         </div>
 
         {/* Industry Domain Selector */}
         {onSelectIndustry && (
-          <div className="hidden sm:block ml-2 pl-3 border-l border-hairline-light dark:border-hairline-dark">
+          <div className="hidden lg:block ml-1 pl-2.5 border-l border-hairline-light dark:border-hairline-dark shrink-0">
             <IndustrySelector
               selectedIndustryId={selectedIndustryId}
               onSelectIndustry={onSelectIndustry}
@@ -98,7 +101,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
       {/* Center: View Switcher with Sliding Pill (for AI Workspace tab) */}
       {activeTab === 'launcher' && onToggleViewMode && (
-        <div className="hidden md:flex items-center p-0.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/60 dark:bg-canvas-dark text-xs font-medium relative">
+        <div className="hidden xl:flex items-center p-0.5 rounded-xl border border-hairline-light dark:border-hairline-dark bg-canvas-warm/60 dark:bg-canvas-dark text-xs font-medium relative shrink-0 whitespace-nowrap">
           <button
             onClick={() => onToggleViewMode('split')}
             className={`relative flex items-center gap-1.5 px-3 py-1 rounded-lg transition-colors z-10 ${
@@ -141,19 +144,32 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         </div>
       )}
 
-      {/* Right: Templates Button, Theme & Account */}
-      <div className="flex items-center gap-2">
+      {/* Right: API Keys, Templates Button, Theme & Account */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {onOpenCredentials && (
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={onOpenCredentials}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors shadow-xs whitespace-nowrap shrink-0"
+            title="Configure Model Providers & API Keys"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-brand-clay shrink-0" />
+            <span className="hidden sm:inline">API Keys</span>
+          </motion.button>
+        )}
+
         {/* Templates Trigger */}
         {onOpenTemplates && (
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={onOpenTemplates}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors shadow-xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 hover:bg-canvas-warm dark:hover:bg-neutral-800 text-xs font-medium text-ink-secondary dark:text-neutral-300 transition-colors shadow-xs whitespace-nowrap shrink-0"
             title="Explore Pre-Configured Templates"
           >
-            <BookOpen className="w-3.5 h-3.5 text-brand-clay" />
-            <span className="hidden sm:inline">Templates</span>
+            <BookOpen className="w-3.5 h-3.5 text-brand-clay shrink-0" />
+            <span className="hidden md:inline">Templates</span>
           </motion.button>
         )}
 

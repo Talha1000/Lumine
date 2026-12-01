@@ -17,7 +17,7 @@ from urllib.parse import quote_plus, unquote, urlparse, parse_qs
 import httpx
 from bs4 import BeautifulSoup
 
-from app.config import settings
+from app.runtime.credentials import get_effective_credentials
 
 logger = logging.getLogger("lumine.research")
 
@@ -54,12 +54,12 @@ def is_safe_public_url(raw_url: str) -> tuple[bool, Optional[str]]:
         return False, f"URL host resolution failed: {exc}"
 
 
-async def _search_tavily(query: str, max_results: int) -> List[Dict[str, Any]]:
+async def _search_tavily(query: str, max_results: int, api_key: str) -> List[Dict[str, Any]]:
     async with httpx.AsyncClient(timeout=12.0) as client:
         res = await client.post(
             "https://api.tavily.com/search",
             json={
-                "api_key": settings.TAVILY_API_KEY,
+                "api_key": api_key,
                 "query": query,
                 "search_depth": "advanced",
                 "max_results": max_results,
@@ -83,11 +83,11 @@ async def _search_tavily(query: str, max_results: int) -> List[Dict[str, Any]]:
         ]
 
 
-async def _search_serper(query: str, max_results: int) -> List[Dict[str, Any]]:
+async def _search_serper(query: str, max_results: int, api_key: str) -> List[Dict[str, Any]]:
     async with httpx.AsyncClient(timeout=12.0) as client:
         res = await client.post(
             "https://google.serper.dev/search",
-            headers={"X-API-KEY": settings.SERPER_API_KEY, "Content-Type": "application/json"},
+            headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
             json={"q": query, "num": max_results},
         )
         res.raise_for_status()
@@ -107,13 +107,13 @@ async def _search_serper(query: str, max_results: int) -> List[Dict[str, Any]]:
         ]
 
 
-async def _search_brave(query: str, max_results: int) -> List[Dict[str, Any]]:
+async def _search_brave(query: str, max_results: int, api_key: str) -> List[Dict[str, Any]]:
     async with httpx.AsyncClient(timeout=12.0) as client:
         res = await client.get(
             "https://api.search.brave.com/res/v1/web/search",
             headers={
                 "Accept": "application/json",
-                "X-Subscription-Token": settings.BRAVE_API_KEY,
+                "X-Subscription-Token": api_key,
             },
             params={"q": query, "count": max_results},
         )
@@ -224,23 +224,25 @@ async def search_web(query: str, max_results: int = 5) -> Dict[str, Any]:
     errors: List[str] = []
     results: List[Dict[str, Any]] = []
 
-    if settings.TAVILY_API_KEY.strip():
+    creds = get_effective_credentials()
+
+    if creds.tavily_api_key.strip():
         try:
-            results = await _search_tavily(q, max_results)
+            results = await _search_tavily(q, max_results, creds.tavily_api_key.strip())
             provider_used = "tavily"
         except Exception as err:
             errors.append(f"Tavily error: {err}")
 
-    if not results and settings.SERPER_API_KEY.strip():
+    if not results and creds.serper_api_key.strip():
         try:
-            results = await _search_serper(q, max_results)
+            results = await _search_serper(q, max_results, creds.serper_api_key.strip())
             provider_used = "serper"
         except Exception as err:
             errors.append(f"Serper error: {err}")
 
-    if not results and settings.BRAVE_API_KEY.strip():
+    if not results and creds.brave_api_key.strip():
         try:
-            results = await _search_brave(q, max_results)
+            results = await _search_brave(q, max_results, creds.brave_api_key.strip())
             provider_used = "brave"
         except Exception as err:
             errors.append(f"Brave error: {err}")

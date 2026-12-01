@@ -158,3 +158,15 @@ details.lumine-faq[open] > summary .faq-marker {
     background: rgba(255, 255, 255, 0.2);
   }
 }
+
+/* Native <dialog> modal scroll-chaining containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(12, 14, 18, 0.48);
+  backdrop-filter: blur(4px);
+}

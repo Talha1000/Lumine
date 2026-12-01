@@ -7,7 +7,7 @@ from app.models.artifact import Artifact, ArtifactVersion
 from app.models.task import AITask
 from app.models.subscription import SubscriptionPlan, UserSubscription, UsageRecord
 from app.models.telemetry import TelemetryEvent
-from app.models.knowledge import KnowledgeFile, KnowledgeChunk, UserMemory, AuditLog
+from app.models.knowledge import KnowledgeFile, KnowledgeChunk, UserMemory, AuditLog, UserProviderCredential
 
 __all__ = [
     "User",
@@ -28,4 +28,5 @@ __all__ = [
     "KnowledgeChunk",
     "UserMemory",
     "AuditLog",
+    "UserProviderCredential",
 ]

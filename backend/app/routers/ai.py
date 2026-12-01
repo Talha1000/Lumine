@@ -20,8 +20,13 @@ from app.schemas.ai import (
 from app.services.auth_service import get_current_user_optional
 from app.services.billing_service import check_user_entitlement, consume_credits
 from app.services.gemini_provider import ai_provider
+from app.runtime.credentials import bind_request_credentials
 
-router = APIRouter(prefix="/ai", tags=["AI Solutions"])
+router = APIRouter(
+    prefix="/ai",
+    tags=["AI Solutions"],
+    dependencies=[Depends(bind_request_credentials)],
+)
 
 
 async def _assert_project_owned(project_id: Optional[str], user: Optional[User], db: AsyncSession) -> None:

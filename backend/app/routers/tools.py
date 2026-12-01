@@ -15,8 +15,13 @@ from app.services.auth_service import get_current_user_optional
 from app.services.image_service import generate_image
 from app.tools.code_sandbox import execute_python_sandbox
 from app.tools.web_research import fetch_and_extract_url, search_web
+from app.runtime.credentials import bind_request_credentials
 
-router = APIRouter(prefix="/tools", tags=["Execution & Research Tools"])
+router = APIRouter(
+    prefix="/tools",
+    tags=["Execution & Research Tools"],
+    dependencies=[Depends(bind_request_credentials)],
+)
 
 
 class PythonRunRequest(BaseModel):

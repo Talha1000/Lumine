@@ -22,8 +22,13 @@ from app.services.audio_service import text_to_speech, transcribe_audio_file
 from app.services.auth_service import get_current_user
 from app.services.billing_service import get_or_create_user_subscription
 from app.services.file_intelligence import hybrid_search_files, ingest_uploaded_file
+from app.runtime.credentials import bind_request_credentials
 
-router = APIRouter(prefix="/files", tags=["File Intelligence & Multimodality"])
+router = APIRouter(
+    prefix="/files",
+    tags=["File Intelligence & Multimodality"],
+    dependencies=[Depends(bind_request_credentials)],
+)
 
 
 class FileSearchRequest(BaseModel):

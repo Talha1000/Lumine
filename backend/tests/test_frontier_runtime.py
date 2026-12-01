@@ -1,4 +1,5 @@
 import io
+import json
 import pytest
 from httpx import AsyncClient, ASGITransport
 from openpyxl import Workbook
@@ -9,6 +10,7 @@ from app.main import app
 from app.runtime.router import model_router
 from app.runtime.providers import provider_manager
 from app.runtime.model_registry import model_registry
+from app.services.crypto_service import encrypt_secret, decrypt_secret, mask_secret
 from app.tools.code_sandbox import execute_python_sandbox, safe_eval_math
 from app.tools.web_research import is_safe_public_url
 
@@ -186,3 +188,125 @@ async def test_multi_tenant_isolation_files_memory_exports_and_conversations(cli
     branched = await client.post(f"/api/v1/conversations/{cid}/branch", headers=hdr_a, json={"title": "Alt Path"})
     assert branched.status_code == 200
     assert branched.json()["parent_conversation_id"] == cid
+
+
+def test_crypto_secret_encryption_and_masking():
+    raw = "AIzaSyTestSecretCredentialValue9876"
+    encrypted = encrypt_secret(raw)
+    assert encrypted != raw
+    assert raw not in encrypted
+    assert decrypt_secret(encrypted) == raw
+    masked = mask_secret(raw)
+    assert masked == "AIza...9876"
+    assert raw not in masked
+
+
+@pytest.mark.asyncio
+async def test_user_provider_credentials_crud_isolation_and_session_override(client):
+    reg_a = await client.post("/api/v1/auth/register", json={
+        "email": "cred_a@example.com",
+        "password": "StrongPassword123!",
+        "full_name": "Cred User A",
+    })
+    assert reg_a.status_code == 200
+    hdr_a = {"Authorization": f"Bearer {reg_a.json()['access_token']}"}
+
+    reg_b = await client.post("/api/v1/auth/register", json={
+        "email": "cred_b@example.com",
+        "password": "StrongPassword123!",
+        "full_name": "Cred User B",
+    })
+    assert reg_b.status_code == 200
+    hdr_b = {"Authorization": f"Bearer {reg_b.json()['access_token']}"}
+
+    secret_openai = "sk-test-secret-credential-9999"
+    save_openai = await client.put("/api/v1/runtime/credentials", headers=hdr_a, json={
+        "provider": "openai",
+        "api_key": secret_openai,
+        "verify_before_save": False,
+    })
+    assert save_openai.status_code == 200
+    assert save_openai.json()["key_hint"] == "sk-t...9999"
+    assert secret_openai not in json.dumps(save_openai.json())
+
+    save_compat = await client.put("/api/v1/runtime/credentials", headers=hdr_a, json={
+        "provider": "compatible",
+        "base_url": "http://localhost:11434/v1",
+        "model_name": "llama3.2",
+        "api_key": "",
+        "verify_before_save": False,
+    })
+    assert save_compat.status_code == 200
+
+    # User A sees encrypted credentials masked and models enabled
+    creds_a = await client.get("/api/v1/runtime/credentials", headers=hdr_a)
+    assert creds_a.status_code == 200
+    assert "openai" in creds_a.json()["saved_credentials"]
+    assert secret_openai not in creds_a.text
+
+    models_a = await client.get("/api/v1/runtime/models", headers=hdr_a)
+    assert models_a.status_code == 200
+    assert models_a.json()["any_configured"] is True
+    compat_models = [m for m in models_a.json()["models"] if m["provider"] == "compatible"]
+    assert compat_models and compat_models[0]["id"] == "llama3.2" and compat_models[0]["is_configured"] is True
+
+    # User B must remain isolated from User A's credentials
+    creds_b = await client.get("/api/v1/runtime/credentials", headers=hdr_b)
+    assert creds_b.status_code == 200
+    assert creds_b.json()["saved_credentials"] == {}
+
+    models_b = await client.get("/api/v1/runtime/models", headers=hdr_b)
+    assert models_b.status_code == 200
+    assert models_b.json()["any_configured"] is False
+
+    # Guest caller with session header override sees compatible model dynamically
+    sess_hdr = {
+        "X-Lumine-Provider-Credentials": json.dumps({
+            "compatible_base_url": "http://localhost:11434/v1",
+            "compatible_model": "qwen2.5:14b",
+        })
+    }
+    models_guest = await client.get("/api/v1/runtime/models", headers=sess_hdr)
+    assert models_guest.status_code == 200
+    assert models_guest.json()["any_configured"] is True
+    assert any(m["id"] == "qwen2.5:14b" and m["is_configured"] for m in models_guest.json()["models"])
+
+    route_guest = await client.post("/api/v1/runtime/route", headers=sess_hdr, json={
+        "prompt": "Summarize Q3 SaaS net retention metrics",
+        "mode": "auto",
+    })
+    assert route_guest.status_code == 200
+    assert route_guest.json()["selected_model"] == "qwen2.5:14b"
+
+    # Delete removes persisted credentials cleanly
+    del_res = await client.delete("/api/v1/runtime/credentials/openai", headers=hdr_a)
+    assert del_res.status_code == 200
+    del_compat = await client.delete("/api/v1/runtime/credentials/compatible", headers=hdr_a)
+    assert del_compat.status_code == 200
+    models_a_after = await client.get("/api/v1/runtime/models", headers=hdr_a)
+    assert models_a_after.json()["any_configured"] is False
+
+
+@pytest.mark.asyncio
+async def test_credential_verification_graceful_errors(client):
+    empty_res = await client.post("/api/v1/runtime/credentials/test", json={
+        "provider": "google",
+        "api_key": "",
+    })
+    assert empty_res.status_code == 200
+    assert empty_res.json()["valid"] is False
+
+    bad_url_res = await client.post("/api/v1/runtime/credentials/test", json={
+        "provider": "compatible",
+        "base_url": "ftp://invalid-endpoint",
+    })
+    assert bad_url_res.status_code == 200
+    assert bad_url_res.json()["valid"] is False
+
+    closed_port_res = await client.post("/api/v1/runtime/credentials/test", json={
+        "provider": "compatible",
+        "base_url": "http://127.0.0.1:59999/v1",
+    })
+    assert closed_port_res.status_code == 200
+    assert closed_port_res.json()["valid"] is False
+    assert "Connection failed" in closed_port_res.json()["message"]

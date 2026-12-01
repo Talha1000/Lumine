@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 from typing import Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, delete as sa_delete
@@ -23,6 +23,12 @@ from app.schemas.conversation import (
 from app.services.auth_service import get_current_user, get_current_user_optional
 from app.services.billing_service import consume_credits, check_user_entitlement, get_or_create_user_subscription
 from app.services.ai_gateway import ai_gateway
+
+from app.runtime.credentials import (
+    resolve_credentials_for_request,
+    set_effective_credentials,
+    reset_effective_credentials,
+)
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -210,6 +216,7 @@ async def delete_conversation(
 
 @router.post("/chat/stream")
 async def chat_stream(
+    request: Request,
     payload: ChatStreamRequest,
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
@@ -317,117 +324,126 @@ async def chat_stream(
         await db.commit()
 
     async def event_generator():
-        accumulated_text = ""
-        tool_calls_executed = []
-        collected_citations = []
-        created_artifact_id = None
-        followups = []
-        used_model_id = "deterministic_runtime"
-        used_provider = "local"
-        used_in_tokens = 0
-        used_out_tokens = 0
-        used_latency_ms = 0.0
-
-        async for event in ai_gateway.stream_orchestration(
-            user_message=user_text,
-            conversation_history=conversation_history,
-            active_artifact=active_artifact_dict,
+        creds = await resolve_credentials_for_request(
             db=db,
             user_id=current_user.id if current_user else None,
-            conversation_id=conversation_id,
-            project_id=payload.project_id,
-            attachments=payload.attachments,
-            file_ids=payload.file_ids,
-            model_mode=payload.model_mode,
-            requested_model=payload.requested_model,
-            user_plan=user_plan,
-            target_language=payload.target_language or "en",
-            staged_files=staged_files,
-        ):
-            ev_type = event.get("event")
-            ev_data = event.get("data", {})
+            request=request,
+        )
+        cred_token = set_effective_credentials(creds)
+        try:
+            accumulated_text = ""
+            tool_calls_executed = []
+            collected_citations = []
+            created_artifact_id = None
+            followups = []
+            used_model_id = "deterministic_runtime"
+            used_provider = "local"
+            used_in_tokens = 0
+            used_out_tokens = 0
+            used_latency_ms = 0.0
 
-            if ev_type == "token":
-                accumulated_text += ev_data.get("text", "")
-            elif ev_type == "tool_call":
-                tool_calls_executed.append(ev_data)
-            elif ev_type == "citations":
-                collected_citations = ev_data.get("sources", [])
-            elif ev_type == "usage":
-                used_model_id = ev_data.get("model_id", used_model_id)
-                used_provider = ev_data.get("provider", used_provider)
-                used_in_tokens = ev_data.get("input_tokens", 0)
-                used_out_tokens = ev_data.get("output_tokens", 0)
-                used_latency_ms = ev_data.get("latency_ms", 0.0)
-            elif ev_type == "done":
-                followups = ev_data.get("suggested_followups", [])
-                if conversation_id:
-                    ev_data["conversation_id"] = conversation_id
-
-            if ev_type == "artifact" and current_user and conversation_id:
-                art_data = ev_data
-                artifact = Artifact(
-                    user_id=current_user.id,
-                    project_id=payload.project_id,
-                    conversation_id=conversation_id,
-                    artifact_type=art_data.get("artifact_type", "document"),
-                    title=art_data.get("title", "Workspace Deliverable"),
-                    structured_content=art_data.get("structured_content", {}),
-                    content_markdown=art_data.get("content_markdown", ""),
-                    source_references=collected_citations,
-                    meta_info={"model": used_model_id, "created_via": "chat_stream"},
-                )
-                db.add(artifact)
-                await db.commit()
-                await db.refresh(artifact)
-
-                initial_v = ArtifactVersion(
-                    artifact_id=artifact.id,
-                    version_number=1,
-                    title=artifact.title,
-                    structured_content=artifact.structured_content,
-                    content_markdown=artifact.content_markdown,
-                    change_summary="Initial synthesis",
-                )
-                db.add(initial_v)
-                await db.commit()
-
-                created_artifact_id = artifact.id
-                ev_data["id"] = artifact.id
-                ev_data["version"] = 1
-
-            yield f"event: {ev_type}\ndata: {json.dumps(ev_data)}\n\n"
-
-        # Persist assistant turn & deduct credit only when real output completed
-        if current_user and conversation_id and (accumulated_text or created_artifact_id):
-            assistant_msg = Message(
-                conversation_id=conversation_id,
-                role="assistant",
-                content=accumulated_text,
-                tool_calls=tool_calls_executed,
-                suggested_followups=followups,
-                citations=collected_citations,
-                model_id=used_model_id,
-                provider=used_provider,
-                input_tokens=used_in_tokens,
-                output_tokens=used_out_tokens,
-                latency_ms=used_latency_ms,
-            )
-            db.add(assistant_msg)
-
-            conv_obj = (await db.execute(select(Conversation).where(Conversation.id == conversation_id))).scalar_one_or_none()
-            if conv_obj:
-                conv_obj.updated_at = datetime.utcnow()
-                db.add(conv_obj)
-
-            await consume_credits(
-                user_id=current_user.id,
-                action_type="chat_interaction",
-                cost_credits=1,
-                meta_info={"conversation_id": conversation_id, "model": used_model_id},
+            async for event in ai_gateway.stream_orchestration(
+                user_message=user_text,
+                conversation_history=conversation_history,
+                active_artifact=active_artifact_dict,
                 db=db,
-            )
+                user_id=current_user.id if current_user else None,
+                conversation_id=conversation_id,
+                project_id=payload.project_id,
+                attachments=payload.attachments,
+                file_ids=payload.file_ids,
+                model_mode=payload.model_mode,
+                requested_model=payload.requested_model,
+                user_plan=user_plan,
+                target_language=payload.target_language or "en",
+                staged_files=staged_files,
+            ):
+                ev_type = event.get("event")
+                ev_data = event.get("data", {})
 
-        yield f"event: complete\ndata: {json.dumps({'conversation_id': conversation_id, 'artifact_id': created_artifact_id})}\n\n"
+                if ev_type == "token":
+                    accumulated_text += ev_data.get("text", "")
+                elif ev_type == "tool_call":
+                    tool_calls_executed.append(ev_data)
+                elif ev_type == "citations":
+                    collected_citations = ev_data.get("sources", [])
+                elif ev_type == "usage":
+                    used_model_id = ev_data.get("model_id", used_model_id)
+                    used_provider = ev_data.get("provider", used_provider)
+                    used_in_tokens = ev_data.get("input_tokens", 0)
+                    used_out_tokens = ev_data.get("output_tokens", 0)
+                    used_latency_ms = ev_data.get("latency_ms", 0.0)
+                elif ev_type == "done":
+                    followups = ev_data.get("suggested_followups", [])
+                    if conversation_id:
+                        ev_data["conversation_id"] = conversation_id
+
+                if ev_type == "artifact" and current_user and conversation_id:
+                    art_data = ev_data
+                    artifact = Artifact(
+                        user_id=current_user.id,
+                        project_id=payload.project_id,
+                        conversation_id=conversation_id,
+                        artifact_type=art_data.get("artifact_type", "document"),
+                        title=art_data.get("title", "Workspace Deliverable"),
+                        structured_content=art_data.get("structured_content", {}),
+                        content_markdown=art_data.get("content_markdown", ""),
+                        source_references=collected_citations,
+                        meta_info={"model": used_model_id, "created_via": "chat_stream"},
+                    )
+                    db.add(artifact)
+                    await db.commit()
+                    await db.refresh(artifact)
+
+                    initial_v = ArtifactVersion(
+                        artifact_id=artifact.id,
+                        version_number=1,
+                        title=artifact.title,
+                        structured_content=artifact.structured_content,
+                        content_markdown=artifact.content_markdown,
+                        change_summary="Initial synthesis",
+                    )
+                    db.add(initial_v)
+                    await db.commit()
+
+                    created_artifact_id = artifact.id
+                    ev_data["id"] = artifact.id
+                    ev_data["version"] = 1
+
+                yield f"event: {ev_type}\ndata: {json.dumps(ev_data)}\n\n"
+
+            # Persist assistant turn & deduct credit only when real output completed
+            if current_user and conversation_id and (accumulated_text or created_artifact_id):
+                assistant_msg = Message(
+                    conversation_id=conversation_id,
+                    role="assistant",
+                    content=accumulated_text,
+                    tool_calls=tool_calls_executed,
+                    suggested_followups=followups,
+                    citations=collected_citations,
+                    model_id=used_model_id,
+                    provider=used_provider,
+                    input_tokens=used_in_tokens,
+                    output_tokens=used_out_tokens,
+                    latency_ms=used_latency_ms,
+                )
+                db.add(assistant_msg)
+
+                conv_obj = (await db.execute(select(Conversation).where(Conversation.id == conversation_id))).scalar_one_or_none()
+                if conv_obj:
+                    conv_obj.updated_at = datetime.utcnow()
+                    db.add(conv_obj)
+
+                await consume_credits(
+                    user_id=current_user.id,
+                    action_type="chat_interaction",
+                    cost_credits=1,
+                    meta_info={"conversation_id": conversation_id, "model": used_model_id},
+                    db=db,
+                )
+
+            yield f"event: complete\ndata: {json.dumps({'conversation_id': conversation_id, 'artifact_id': created_artifact_id})}\n\n"
+        finally:
+            reset_effective_credentials(cred_token)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")

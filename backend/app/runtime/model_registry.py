@@ -7,7 +7,7 @@ provider calls or falsely reporting unconfigured providers as live.
 
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Literal, Optional
-from app.config import settings
+from app.runtime.credentials import get_effective_credentials
 
 ProviderName = Literal["google", "openai", "anthropic", "xai", "compatible"]
 ModelTier = Literal["fast", "balanced", "reasoning", "coding", "long_context"]
@@ -171,19 +171,23 @@ BUILTIN_MODELS: List[ModelCapability] = [
 
 class ModelRegistry:
     def is_provider_configured(self, provider: ProviderName) -> bool:
+        creds = get_effective_credentials()
         if provider == "google":
-            return bool(settings.GEMINI_API_KEY.strip())
+            return bool(creds.gemini_api_key.strip())
         if provider == "openai":
-            return bool(settings.OPENAI_API_KEY.strip())
+            return bool(creds.openai_api_key.strip())
         if provider == "anthropic":
-            return bool(settings.ANTHROPIC_API_KEY.strip())
+            return bool(creds.anthropic_api_key.strip())
         if provider == "xai":
-            return bool(settings.XAI_API_KEY.strip())
+            return bool(creds.xai_api_key.strip())
         if provider == "compatible":
-            return bool(settings.COMPATIBLE_BASE_URL.strip())
+            return bool(creds.compatible_base_url.strip())
         return False
 
     def get_provider_status(self) -> Dict[str, Dict]:
+        creds = get_effective_credentials()
+        compat_url = creds.compatible_base_url.strip()
+        compat_model = creds.compatible_model.strip() or "llama3.2"
         return {
             "google": {
                 "configured": self.is_provider_configured("google"),
@@ -204,18 +208,20 @@ class ModelRegistry:
             "compatible": {
                 "configured": self.is_provider_configured("compatible"),
                 "env_var": "COMPATIBLE_BASE_URL",
-                "base_url": settings.COMPATIBLE_BASE_URL or None,
-                "model": settings.COMPATIBLE_MODEL if settings.COMPATIBLE_BASE_URL else None,
+                "base_url": compat_url or None,
+                "model": compat_model if compat_url else None,
             },
         }
 
     def list_models(self) -> List[ModelCapability]:
+        creds = get_effective_credentials()
         models = list(BUILTIN_MODELS)
-        if settings.COMPATIBLE_BASE_URL.strip():
+        if creds.compatible_base_url.strip():
+            compat_model = creds.compatible_model.strip() or "llama3.2"
             models.append(
                 ModelCapability(
-                    id=settings.COMPATIBLE_MODEL,
-                    display_name=f"{settings.COMPATIBLE_MODEL} (OpenAI-Compatible)",
+                    id=compat_model,
+                    display_name=f"{compat_model} (OpenAI-Compatible)",
                     provider="compatible",
                     tier="balanced",
                     context_window=128_000,

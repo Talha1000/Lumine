@@ -14,6 +14,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx
 
 from app.config import settings
+from app.runtime.credentials import get_effective_credentials
 from app.runtime.model_registry import ModelCapability
 
 logger = logging.getLogger("lumine.providers")
@@ -61,12 +62,13 @@ class ProviderManager:
         return headers
 
     def _endpoint_for_openai_family(self, provider: str) -> tuple[str, str]:
+        creds = get_effective_credentials()
         if provider == "openai":
-            return settings.OPENAI_BASE_URL.rstrip("/"), settings.OPENAI_API_KEY
+            return settings.OPENAI_BASE_URL.rstrip("/"), creds.openai_api_key
         if provider == "xai":
-            return settings.XAI_BASE_URL.rstrip("/"), settings.XAI_API_KEY
+            return settings.XAI_BASE_URL.rstrip("/"), creds.xai_api_key
         if provider == "compatible":
-            return settings.COMPATIBLE_BASE_URL.rstrip("/"), settings.COMPATIBLE_API_KEY
+            return creds.compatible_base_url.rstrip("/"), creds.compatible_api_key
         raise ValueError(f"Not an OpenAI-family provider: {provider}")
 
     def _convert_messages_openai(
@@ -333,9 +335,10 @@ class ProviderManager:
         max_tokens: Optional[int],
         t0: float,
     ) -> AsyncGenerator[Dict[str, Any], None]:
+        creds = get_effective_credentials()
         url = f"{settings.ANTHROPIC_BASE_URL.rstrip('/')}/messages"
         headers = {
-            "x-api-key": settings.ANTHROPIC_API_KEY,
+            "x-api-key": creds.anthropic_api_key,
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
         }
@@ -483,8 +486,9 @@ class ProviderManager:
         json_mode: bool,
         t0: float,
     ) -> AsyncGenerator[Dict[str, Any], None]:
+        creds = get_effective_credentials()
         base = settings.GEMINI_BASE_URL.rstrip("/")
-        url = f"{base}/models/{model.id}:streamGenerateContent?key={settings.GEMINI_API_KEY}&alt=sse"
+        url = f"{base}/models/{model.id}:streamGenerateContent?key={creds.gemini_api_key}&alt=sse"
 
         contents: List[Dict[str, Any]] = []
         for msg in messages:

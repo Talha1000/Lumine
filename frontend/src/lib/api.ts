@@ -15,6 +15,48 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_CREDS_KEY = 'lumine_session_provider_creds';
+
+export interface SessionProviderCredentials {
+  google?: string;
+  openai?: string;
+  anthropic?: string;
+  xai?: string;
+  compatible_base_url?: string;
+  compatible_api_key?: string;
+  compatible_model?: string;
+  tavily?: string;
+  serper?: string;
+  brave?: string;
+}
+
+export function getSessionCredentials(): SessionProviderCredentials {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_CREDS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setSessionCredentials(creds: SessionProviderCredentials): void {
+  if (typeof window === 'undefined') return;
+  const cleaned: Record<string, string> = {};
+  for (const [k, v] of Object.entries(creds)) {
+    if (typeof v === 'string' && v.trim()) {
+      cleaned[k] = v.trim();
+    }
+  }
+  if (Object.keys(cleaned).length === 0) {
+    window.sessionStorage.removeItem(SESSION_CREDS_KEY);
+  } else {
+    window.sessionStorage.setItem(SESSION_CREDS_KEY, JSON.stringify(cleaned));
+  }
+}
+
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('lumine_jwt');
@@ -35,6 +77,11 @@ function buildHeaders(customHeaders?: HeadersInit, isJson = true): Headers {
 
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const sessionCreds = getSessionCredentials();
+  if (Object.keys(sessionCreds).length > 0 && !headers.has('X-Lumine-Provider-Credentials')) {
+    headers.set('X-Lumine-Provider-Credentials', JSON.stringify(sessionCreds));
   }
 
   if (isJson && !headers.has('Content-Type')) {

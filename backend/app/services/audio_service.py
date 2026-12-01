@@ -12,13 +12,16 @@ from typing import Dict, Any
 import httpx
 
 from app.config import settings
+from app.runtime.credentials import get_effective_credentials
 
 
 async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -> Dict[str, Any]:
     if not os.path.exists(file_path):
         return {"success": False, "error": "Audio file not found."}
 
-    if settings.OPENAI_API_KEY.strip():
+    creds = get_effective_credentials()
+
+    if creds.openai_api_key.strip():
         try:
             async with httpx.AsyncClient(timeout=45.0) as client:
                 with open(file_path, "rb") as f:
@@ -26,7 +29,7 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
                     data = {"model": "whisper-1"}
                     res = await client.post(
                         f"{settings.OPENAI_BASE_URL.rstrip('/')}/audio/transcriptions",
-                        headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY}"},
+                        headers={"Authorization": f"Bearer {creds.openai_api_key}"},
                         files=files,
                         data=data,
                     )
@@ -41,11 +44,11 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
         except Exception as exc:
             return {"success": False, "provider": "openai", "error": f"Transcription error: {exc}"}
 
-    if settings.GEMINI_API_KEY.strip():
+    if creds.gemini_api_key.strip():
         try:
             with open(file_path, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode("ascii")
-            url = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/gemini-2.5-flash:generateContent?key={settings.GEMINI_API_KEY}"
+            url = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/gemini-2.5-flash:generateContent?key={creds.gemini_api_key}"
             async with httpx.AsyncClient(timeout=45.0) as client:
                 res = await client.post(
                     url,
@@ -79,7 +82,8 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
 async def text_to_speech(text: str, voice: str = "alloy") -> Dict[str, Any]:
     if not text.strip():
         return {"success": False, "error": "Text is required for speech synthesis."}
-    if not settings.OPENAI_API_KEY.strip():
+    creds = get_effective_credentials()
+    if not creds.openai_api_key.strip():
         return {
             "success": False,
             "provider": "unconfigured",
@@ -90,7 +94,7 @@ async def text_to_speech(text: str, voice: str = "alloy") -> Dict[str, Any]:
             res = await client.post(
                 f"{settings.OPENAI_BASE_URL.rstrip('/')}/audio/speech",
                 headers={
-                    "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
+                    "Authorization": f"Bearer {creds.openai_api_key}",
                     "Content-Type": "application/json",
                 },
                 json={"model": "gpt-4o-mini-tts", "voice": voice, "input": text[:4096]},

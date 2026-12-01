@@ -14,6 +14,7 @@ from typing import Dict, Any, Optional
 import httpx
 
 from app.config import settings
+from app.runtime.credentials import get_effective_credentials
 
 logger = logging.getLogger("lumine.image_gen")
 
@@ -27,8 +28,9 @@ async def generate_image(
     if not cleaned:
         return {"success": False, "error": "Image prompt cannot be empty."}
 
-    use_openai = bool(settings.OPENAI_API_KEY.strip()) and provider_preference in {"auto", "openai"}
-    use_gemini = bool(settings.GEMINI_API_KEY.strip()) and provider_preference in {"auto", "google"}
+    creds = get_effective_credentials()
+    use_openai = bool(creds.openai_api_key.strip()) and provider_preference in {"auto", "openai"}
+    use_gemini = bool(creds.gemini_api_key.strip()) and provider_preference in {"auto", "google"}
 
     if use_openai:
         try:
@@ -36,7 +38,7 @@ async def generate_image(
                 res = await client.post(
                     f"{settings.OPENAI_BASE_URL.rstrip('/')}/images/generations",
                     headers={
-                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
+                        "Authorization": f"Bearer {creds.openai_api_key}",
                         "Content-Type": "application/json",
                     },
                     json={
@@ -80,7 +82,7 @@ async def generate_image(
 
     if use_gemini:
         try:
-            endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/imagen-3.0-generate-002:predict?key={settings.GEMINI_API_KEY}"
+            endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/imagen-3.0-generate-002:predict?key={creds.gemini_api_key}"
             async with httpx.AsyncClient(timeout=45.0) as client:
                 res = await client.post(
                     endpoint,

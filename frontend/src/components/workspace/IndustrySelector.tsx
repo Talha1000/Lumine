@@ -117,21 +117,21 @@ export const IndustrySelector: React.FC<IndustrySelectorProps> = ({
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark hover:bg-canvas-warm/80 dark:hover:bg-neutral-900 transition-colors text-xs"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark hover:bg-canvas-warm/80 dark:hover:bg-neutral-900 transition-colors text-xs whitespace-nowrap shrink-0"
         title="Select Industry Domain Context"
       >
-        <span className="text-brand-clay dark:text-brand-ochre">
+        <span className="text-brand-clay dark:text-brand-ochre shrink-0">
           {renderIcon(activeIndustry.iconName, "w-3.5 h-3.5")}
         </span>
         <div className="text-left hidden sm:block">
-          <span className="font-medium text-ink-primary dark:text-ink-dark block leading-none">
+          <span className="font-medium text-ink-primary dark:text-ink-dark block leading-none whitespace-nowrap">
             {activeIndustry.shortName}
           </span>
         </div>
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-ink-muted font-mono hidden md:inline-block">
+        <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-ink-muted font-mono hidden 2xl:inline-block whitespace-nowrap">
           {activeIndustry.badge}
         </span>
-        <ChevronDown className="w-3 h-3 text-ink-muted ml-0.5" />
+        <ChevronDown className="w-3 h-3 text-ink-muted ml-0.5 shrink-0" />
       </button>
 
       {isOpen && (

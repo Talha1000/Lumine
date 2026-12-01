@@ -8,6 +8,7 @@ import { ConversationPane } from '../../components/workspace/ConversationPane';
 import { ArtifactCanvas, ArtifactData } from '../../components/workspace/ArtifactCanvas';
 import { SpatialCanvasView } from '../../components/workspace/SpatialCanvasView';
 import { TemplateLauncherModal, WorkflowTemplate } from '../../components/workspace/TemplateLauncherModal';
+import { CredentialsModal } from '../../components/workspace/CredentialsModal';
 import { IndustryContext, INDUSTRIES } from '../../components/workspace/IndustrySelector';
 import { DocumentStudio } from '../../components/tools/DocumentStudio';
 import { PresentationStudio } from '../../components/tools/PresentationStudio';
@@ -49,8 +50,9 @@ function WorkspaceContent() {
   // View Mode: 'split' (assistant primary) vs 'canvas' (spatial work board)
   const [viewMode, setViewMode] = useState<'split' | 'canvas'>('split');
 
-  // Template Modal State
+  // Template & Credentials Modal State
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
 
   // Pending Prompt passed from URL (?prompt=...), Spatial Canvas, or Template Launcher
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
@@ -112,7 +114,7 @@ function WorkspaceContent() {
       />
 
       {/* Main Workspace Stage */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
         <WorkspaceHeader
           currentStudioName={TAB_TITLES[activeTab]}
           onMobileMenuToggle={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
@@ -122,6 +124,7 @@ function WorkspaceContent() {
           viewMode={viewMode}
           onToggleViewMode={(mode) => setViewMode(mode)}
           onOpenTemplates={() => setIsTemplateModalOpen(true)}
+          onOpenCredentials={() => setIsCredentialsModalOpen(true)}
         />
 
         {/* Tab Route Switching */}
@@ -166,6 +169,7 @@ function WorkspaceContent() {
                   }}
                   onSelectArtifact={handleSelectArtifact}
                   activeArtifactId={activeArtifact?.id}
+                  onOpenCredentials={() => setIsCredentialsModalOpen(true)}
                 />
               </div>
 
@@ -241,6 +245,12 @@ function WorkspaceContent() {
         isOpen={isTemplateModalOpen}
         onClose={() => setIsTemplateModalOpen(false)}
         onLaunchTemplate={handleLaunchTemplate}
+      />
+
+      {/* Model Providers & API Keys Modal */}
+      <CredentialsModal
+        isOpen={isCredentialsModalOpen}
+        onClose={() => setIsCredentialsModalOpen(false)}
       />
 
     </div>
