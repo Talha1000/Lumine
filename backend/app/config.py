@@ -40,7 +40,13 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
         "http://localhost:8000",
         "http://localhost:8001",
-    ]
+    ] + (
+        [f"https://{os.getenv('VERCEL_URL')}"] if os.getenv("VERCEL_URL") else []
+    ) + (
+        [f"https://{os.getenv('VERCEL_PROJECT_PRODUCTION_URL')}"]
+        if os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        else []
+    )
 
     class Config:
         env_file = ".env"
