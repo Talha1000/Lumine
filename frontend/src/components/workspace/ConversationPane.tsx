@@ -170,7 +170,7 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
           setAvailableModels(res.models || []);
           setAnyLlmConfigured(Boolean(res.any_configured));
           setActiveRoutingLabel(
-            res.any_configured ? 'Auto · Multi-provider' : 'Local Runtime · Add API Key'
+            res.any_configured ? 'Auto · Multi-provider' : 'No AI Model Connected'
           );
         })
         .catch(() => {
@@ -474,9 +474,9 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
         },
         (evName, data) => {
           if (evName === 'routing') {
-            setActiveRoutingLabel(data.selected_display_name || 'Local Runtime');
-            usedModel = data.selected_model || 'deterministic_runtime';
-            usedProvider = data.provider || 'local';
+            setActiveRoutingLabel(data.selected_display_name || 'No AI Model Connected');
+            usedModel = data.selected_model || 'unavailable';
+            usedProvider = data.provider || 'unconfigured';
             if (data.downgrade_notice) {
               setStatusNotice(data.downgrade_notice);
             } else {
@@ -668,7 +668,7 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
             className="text-xs font-medium bg-surface-white dark:bg-surface-dark-elevated border border-hairline-light-strong dark:border-hairline-dark-strong rounded-lg px-2.5 py-1 text-ink-primary dark:text-ink-dark focus:outline-none max-w-[200px] truncate"
           >
             <option value="auto">
-              Auto {anyLlmConfigured ? '(Smart Routing)' : '(Local Runtime)'}
+              Auto {anyLlmConfigured ? '(Smart Routing)' : '(No Model Connected)'}
             </option>
             {availableModels.map((m) => (
               <option key={m.id} value={m.id} disabled={!m.is_configured}>

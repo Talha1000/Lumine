@@ -7,6 +7,7 @@ provider calls or falsely reporting unconfigured providers as live.
 
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Literal, Optional
+from app.config import settings
 from app.runtime.credentials import get_effective_credentials
 
 ProviderName = Literal["google", "openai", "anthropic", "xai", "compatible"]
@@ -215,22 +216,63 @@ class ModelRegistry:
 
     def list_models(self) -> List[ModelCapability]:
         creds = get_effective_credentials()
-        models = list(BUILTIN_MODELS)
-        if creds.compatible_base_url.strip():
-            compat_model = creds.compatible_model.strip() or "llama3.2"
-            models.append(
-                ModelCapability(
-                    id=compat_model,
-                    display_name=f"{compat_model} (OpenAI-Compatible)",
-                    provider="compatible",
-                    tier="balanced",
-                    context_window=128_000,
-                    max_output_tokens=8192,
-                    supports_vision=False,
-                    min_plan_tier="free",
-                    notes="Self-hosted or custom OpenAI-compatible inference endpoint.",
+        overrides = {
+            "gemini-2.5-flash": settings.GEMINI_MODEL.strip(),
+            "gemini-2.5-pro": settings.GEMINI_REASONING_MODEL.strip(),
+            "gpt-4o-mini": settings.OPENAI_MODEL.strip(),
+            "gpt-4o": settings.OPENAI_REASONING_MODEL.strip(),
+            "claude-3-5-haiku-latest": settings.ANTHROPIC_MODEL.strip(),
+            "claude-3-7-sonnet-latest": settings.ANTHROPIC_REASONING_MODEL.strip(),
+            "grok-3-mini": settings.XAI_MODEL.strip(),
+            "grok-3": settings.XAI_REASONING_MODEL.strip(),
+        }
+        models: List[ModelCapability] = []
+        seen_ids = set()
+        for m in BUILTIN_MODELS:
+            target_id = overrides.get(m.id) or m.id
+            if target_id != m.id:
+                cap = ModelCapability(
+                    id=target_id,
+                    display_name=f"{target_id} (Configured)",
+                    provider=m.provider,
+                    tier=m.tier,
+                    context_window=m.context_window,
+                    max_output_tokens=m.max_output_tokens,
+                    supports_streaming=m.supports_streaming,
+                    supports_tools=m.supports_tools,
+                    supports_structured_output=m.supports_structured_output,
+                    supports_vision=m.supports_vision,
+                    supports_audio_input=m.supports_audio_input,
+                    supports_audio_output=m.supports_audio_output,
+                    supports_video_input=m.supports_video_input,
+                    supports_reasoning_budget=m.supports_reasoning_budget,
+                    min_plan_tier=m.min_plan_tier,
+                    input_cost_per_1m=m.input_cost_per_1m,
+                    output_cost_per_1m=m.output_cost_per_1m,
+                    notes=m.notes,
                 )
-            )
+            else:
+                cap = m
+            if cap.id not in seen_ids:
+                models.append(cap)
+                seen_ids.add(cap.id)
+
+        if creds.compatible_base_url.strip():
+            compat_model = creds.compatible_model.strip() or settings.COMPATIBLE_MODEL.strip() or "llama3.2"
+            if compat_model not in seen_ids:
+                models.append(
+                    ModelCapability(
+                        id=compat_model,
+                        display_name=f"{compat_model} (OpenAI-Compatible)",
+                        provider="compatible",
+                        tier="balanced",
+                        context_window=128_000,
+                        max_output_tokens=8192,
+                        supports_vision=False,
+                        min_plan_tier="free",
+                        notes="Self-hosted or custom OpenAI-compatible inference endpoint.",
+                    )
+                )
         return models
 
     def get_model(self, model_id: str) -> Optional[ModelCapability]:

@@ -8,6 +8,7 @@ Routes requests across configured providers based on task complexity, modality
 import re
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Literal, Optional, Any
+from app.config import settings
 from app.runtime.model_registry import model_registry, ModelCapability
 
 TaskCategory = Literal[
@@ -41,8 +42,8 @@ class RoutingDecision:
         return {
             "task_category": self.task_category,
             "selected_model": self.selected_model.id if self.selected_model else None,
-            "selected_display_name": self.selected_model.display_name if self.selected_model else "Local Runtime (No External LLM Key)",
-            "provider": self.selected_model.provider if self.selected_model else "local",
+            "selected_display_name": self.selected_model.display_name if self.selected_model else "No AI Model Connected",
+            "provider": self.selected_model.provider if self.selected_model else "unconfigured",
             "mode": self.mode,
             "reason": self.reason,
             "reasoning_effort": self.reasoning_effort,
@@ -177,7 +178,7 @@ class ModelRouter:
                 selected_model=None,
                 fallback_models=[],
                 mode="unconfigured",
-                reason="No external AI provider credentials are configured; running deterministic local tool runtime.",
+                reason="No external AI provider credentials are configured.",
                 reasoning_effort=reasoning_effort,
                 needs_tools=needs_tools,
             )
@@ -206,17 +207,17 @@ class ModelRouter:
         else:
             notice = None
 
-        # Preferred capability ordering per task category
+        # Preferred capability ordering per task category (honoring env-configured model IDs)
         preference_order: Dict[TaskCategory, List[str]] = {
-            "simple_chat": ["gemini-2.5-flash", "gpt-4o-mini", "claude-3-5-haiku-latest", "grok-3-mini"],
-            "complex_reasoning": ["gemini-2.5-pro", "claude-3-7-sonnet-latest", "o3-mini", "grok-3", "gpt-4o"],
-            "coding": ["claude-3-7-sonnet-latest", "o3-mini", "gemini-2.5-pro", "gpt-4o", "gemini-2.5-flash"],
-            "long_context": ["gemini-2.5-pro", "gemini-2.5-flash", "claude-3-7-sonnet-latest", "gpt-4o"],
-            "vision": ["gemini-2.5-flash", "gpt-4o", "claude-3-7-sonnet-latest", "gemini-2.5-pro"],
-            "audio": ["gemini-2.5-flash", "gemini-2.5-pro"],
-            "research": ["gemini-2.5-pro", "gpt-4o", "claude-3-7-sonnet-latest", "gemini-2.5-flash"],
-            "data_analysis": ["claude-3-7-sonnet-latest", "gemini-2.5-pro", "gpt-4o", "gemini-2.5-flash"],
-            "deliverable": ["claude-3-7-sonnet-latest", "gemini-2.5-pro", "gpt-4o", "gemini-2.5-flash"],
+            "simple_chat": [settings.AI_DEFAULT_MODEL, settings.GEMINI_MODEL, settings.OPENAI_MODEL, settings.ANTHROPIC_MODEL, settings.XAI_MODEL],
+            "complex_reasoning": [settings.GEMINI_REASONING_MODEL, settings.ANTHROPIC_REASONING_MODEL, "o3-mini", settings.XAI_REASONING_MODEL, settings.OPENAI_REASONING_MODEL],
+            "coding": [settings.ANTHROPIC_REASONING_MODEL, "o3-mini", settings.GEMINI_REASONING_MODEL, settings.OPENAI_REASONING_MODEL, settings.GEMINI_MODEL],
+            "long_context": [settings.GEMINI_REASONING_MODEL, settings.GEMINI_MODEL, settings.ANTHROPIC_REASONING_MODEL, settings.OPENAI_REASONING_MODEL],
+            "vision": [settings.GEMINI_MODEL, settings.OPENAI_REASONING_MODEL, settings.ANTHROPIC_REASONING_MODEL, settings.GEMINI_REASONING_MODEL],
+            "audio": [settings.GEMINI_MODEL, settings.GEMINI_REASONING_MODEL],
+            "research": [settings.GEMINI_REASONING_MODEL, settings.OPENAI_REASONING_MODEL, settings.ANTHROPIC_REASONING_MODEL, settings.GEMINI_MODEL],
+            "data_analysis": [settings.ANTHROPIC_REASONING_MODEL, settings.GEMINI_REASONING_MODEL, settings.OPENAI_REASONING_MODEL, settings.GEMINI_MODEL],
+            "deliverable": [settings.ANTHROPIC_REASONING_MODEL, settings.GEMINI_REASONING_MODEL, settings.OPENAI_REASONING_MODEL, settings.GEMINI_MODEL],
         }
 
         compatible_configured = [
@@ -255,10 +256,19 @@ class ModelRouter:
 
         ranked_ids = preference_order.get(category, [])
         compatible_by_id = {m.id: m for m in compatible_configured}
-        ordered = [compatible_by_id[mid] for mid in ranked_ids if mid in compatible_by_id]
+        ordered = []
+        for mid in ranked_ids:
+            if mid in compatible_by_id and compatible_by_id[mid] not in ordered:
+                ordered.append(compatible_by_id[mid])
         for m in compatible_configured:
             if m not in ordered:
                 ordered.append(m)
+
+        # Ensure configured AI_FALLBACK_MODEL is placed right behind primary if distinct
+        fb_id = settings.AI_FALLBACK_MODEL.strip()
+        if fb_id in compatible_by_id and len(ordered) > 1 and compatible_by_id[fb_id] != ordered[0]:
+            fb_cap = compatible_by_id[fb_id]
+            ordered = [ordered[0], fb_cap] + [m for m in ordered[1:] if m != fb_cap]
 
         chosen = ordered[0]
         downgraded = bool(notice)

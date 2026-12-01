@@ -26,7 +26,7 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
             async with httpx.AsyncClient(timeout=45.0) as client:
                 with open(file_path, "rb") as f:
                     files = {"file": (os.path.basename(file_path), f, mime_type)}
-                    data = {"model": "whisper-1"}
+                    data = {"model": settings.OPENAI_STT_MODEL}
                     res = await client.post(
                         f"{settings.OPENAI_BASE_URL.rstrip('/')}/audio/transcriptions",
                         headers={"Authorization": f"Bearer {creds.openai_api_key}"},
@@ -37,7 +37,7 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
                     return {
                         "success": True,
                         "provider": "openai",
-                        "model": "whisper-1",
+                        "model": settings.OPENAI_STT_MODEL,
                         "transcript": res.json().get("text", ""),
                     }
                 return {"success": False, "provider": "openai", "error": f"HTTP {res.status_code}: {res.text[:200]}"}
@@ -48,7 +48,7 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
         try:
             with open(file_path, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode("ascii")
-            url = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/gemini-2.5-flash:generateContent?key={creds.gemini_api_key}"
+            url = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/{settings.GEMINI_MODEL}:generateContent?key={creds.gemini_api_key}"
             async with httpx.AsyncClient(timeout=45.0) as client:
                 res = await client.post(
                     url,
@@ -67,7 +67,7 @@ async def transcribe_audio_file(file_path: str, mime_type: str = "audio/mpeg") -
                 if res.status_code == 200:
                     cands = res.json().get("candidates") or []
                     text = ((cands[0].get("content") or {}).get("parts") or [{}])[0].get("text", "") if cands else ""
-                    return {"success": True, "provider": "google", "model": "gemini-2.5-flash", "transcript": text}
+                    return {"success": True, "provider": "google", "model": settings.GEMINI_MODEL, "transcript": text}
                 return {"success": False, "provider": "google", "error": f"HTTP {res.status_code}: {res.text[:200]}"}
         except Exception as exc:
             return {"success": False, "provider": "google", "error": f"Gemini audio transcription error: {exc}"}
@@ -97,7 +97,7 @@ async def text_to_speech(text: str, voice: str = "alloy") -> Dict[str, Any]:
                     "Authorization": f"Bearer {creds.openai_api_key}",
                     "Content-Type": "application/json",
                 },
-                json={"model": "gpt-4o-mini-tts", "voice": voice, "input": text[:4096]},
+                json={"model": settings.OPENAI_TTS_MODEL, "voice": voice, "input": text[:4096]},
             )
             if res.status_code == 200:
                 fname = f"tts_{uuid.uuid4().hex[:10]}.mp3"

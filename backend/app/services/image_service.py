@@ -42,7 +42,7 @@ async def generate_image(
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-image-1",
+                        "model": settings.OPENAI_IMAGE_MODEL,
                         "prompt": cleaned,
                         "size": size,
                         "n": 1,
@@ -61,7 +61,7 @@ async def generate_image(
                         return {
                             "success": True,
                             "provider": "openai",
-                            "model": "gpt-image-1",
+                            "model": settings.OPENAI_IMAGE_MODEL,
                             "image_url": f"/api/v1/files/sandbox/{fname}",
                             "file_name": fname,
                         }
@@ -69,7 +69,7 @@ async def generate_image(
                         return {
                             "success": True,
                             "provider": "openai",
-                            "model": "gpt-image-1",
+                            "model": settings.OPENAI_IMAGE_MODEL,
                             "image_url": url,
                         }
                 return {
@@ -82,7 +82,7 @@ async def generate_image(
 
     if use_gemini:
         try:
-            endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/imagen-3.0-generate-002:predict?key={creds.gemini_api_key}"
+            endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models/{settings.GEMINI_IMAGE_MODEL}:predict?key={creds.gemini_api_key}"
             async with httpx.AsyncClient(timeout=45.0) as client:
                 res = await client.post(
                     endpoint,
@@ -102,7 +102,7 @@ async def generate_image(
                         return {
                             "success": True,
                             "provider": "google",
-                            "model": "imagen-3.0-generate-002",
+                            "model": settings.GEMINI_IMAGE_MODEL,
                             "image_url": f"/api/v1/files/sandbox/{fname}",
                             "file_name": fname,
                         }

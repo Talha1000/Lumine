@@ -336,11 +336,12 @@ async def chat_stream(
             collected_citations = []
             created_artifact_id = None
             followups = []
-            used_model_id = "deterministic_runtime"
-            used_provider = "local"
+            used_model_id = "unavailable"
+            used_provider = "unconfigured"
             used_in_tokens = 0
             used_out_tokens = 0
             used_latency_ms = 0.0
+            turn_failed = False
 
             async for event in ai_gateway.stream_orchestration(
                 user_message=user_text,
@@ -373,6 +374,8 @@ async def chat_stream(
                     used_in_tokens = ev_data.get("input_tokens", 0)
                     used_out_tokens = ev_data.get("output_tokens", 0)
                     used_latency_ms = ev_data.get("latency_ms", 0.0)
+                    if ev_data.get("error"):
+                        turn_failed = True
                 elif ev_type == "done":
                     followups = ev_data.get("suggested_followups", [])
                     if conversation_id:
@@ -434,13 +437,14 @@ async def chat_stream(
                     conv_obj.updated_at = datetime.utcnow()
                     db.add(conv_obj)
 
-                await consume_credits(
-                    user_id=current_user.id,
-                    action_type="chat_interaction",
-                    cost_credits=1,
-                    meta_info={"conversation_id": conversation_id, "model": used_model_id},
-                    db=db,
-                )
+                if not turn_failed and used_provider not in {"unconfigured", "local"}:
+                    await consume_credits(
+                        user_id=current_user.id,
+                        action_type="chat_interaction",
+                        cost_credits=1,
+                        meta_info={"conversation_id": conversation_id, "model": used_model_id},
+                        db=db,
+                    )
 
             yield f"event: complete\ndata: {json.dumps({'conversation_id': conversation_id, 'artifact_id': created_artifact_id})}\n\n"
         finally:

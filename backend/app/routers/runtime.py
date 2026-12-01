@@ -17,6 +17,7 @@ from app.models.telemetry import TelemetryEvent
 from app.models.knowledge import UserProviderCredential, AuditLog
 from app.runtime.model_registry import model_registry
 from app.runtime.router import model_router
+from app.runtime.diagnostics import provider_diagnostics, sanitize_diagnostic_message
 from app.runtime.credentials import (
     resolve_credentials_for_request,
     set_effective_credentials,
@@ -184,7 +185,7 @@ async def _verify_provider_connection(
             "valid": False,
             "provider": prov,
             "status_code": res.status_code,
-            "message": f"HTTP {res.status_code}: {detail[:200]}",
+            "message": sanitize_diagnostic_message(f"HTTP {res.status_code}: {detail[:200]}"),
             "detected_models": [],
         }
     except Exception as exc:
@@ -192,9 +193,103 @@ async def _verify_provider_connection(
             "valid": False,
             "provider": prov,
             "status_code": None,
-            "message": f"Connection failed: {exc}",
+            "message": sanitize_diagnostic_message(f"Connection failed: {exc}"),
             "detected_models": [],
         }
+
+
+async def build_provider_diagnostics(creds, probe: bool = False) -> Dict[str, Any]:
+    """Builds non-secret administrator health and diagnostics report across all providers."""
+    tracked = provider_diagnostics.snapshot()
+    all_models = model_registry.list_models()
+    providers_out: Dict[str, Dict[str, Any]] = {}
+
+    cred_lookup = {
+        "google": (creds.gemini_api_key.strip(), ""),
+        "openai": (creds.openai_api_key.strip(), ""),
+        "anthropic": (creds.anthropic_api_key.strip(), ""),
+        "xai": (creds.xai_api_key.strip(), ""),
+        "compatible": (creds.compatible_api_key.strip(), creds.compatible_base_url.strip()),
+    }
+
+    for prov in ("google", "openai", "anthropic", "xai", "compatible"):
+        configured = model_registry.is_provider_configured(prov)
+        prov_models = [m.id for m in all_models if m.provider == prov]
+        detected_models: List[str] = []
+
+        if probe:
+            key_val, url_val = cred_lookup[prov]
+            if not configured:
+                provider_diagnostics.record_probe(prov, False, False, None, "Not configured")
+            else:
+                probe_res = await _verify_provider_connection(prov, key_val, url_val)
+                provider_diagnostics.record_probe(
+                    prov,
+                    True,
+                    bool(probe_res.get("valid")),
+                    probe_res.get("status_code"),
+                    str(probe_res.get("message", "")),
+                )
+                detected_models = list(probe_res.get("detected_models") or [])
+
+        rec = provider_diagnostics.snapshot()[prov]
+        connectivity = "unconfigured" if not configured else rec["connectivity"]
+        providers_out[prov] = {
+            "configured": configured,
+            "connectivity": connectivity,
+            "available_models": detected_models or (prov_models if configured else []),
+            "catalog_models": prov_models,
+            "total_requests": rec["total_requests"],
+            "successful_requests": rec["successful_requests"],
+            "auth_failures": rec["auth_failures"],
+            "rate_limits": rec["rate_limits"],
+            "timeout_errors": rec["timeout_errors"],
+            "connectivity_errors": rec["connectivity_errors"],
+            "last_success": (
+                {
+                    "model_id": rec["last_success_model"],
+                    "latency_ms": rec["last_latency_ms"],
+                    "at": rec["last_success_at"],
+                }
+                if rec["last_success_at"]
+                else None
+            ),
+            "last_error": (
+                {
+                    "type": rec["last_error_type"],
+                    "status_code": rec["last_error_status"],
+                    "message": rec["last_error_message"],
+                    "at": rec["last_error_at"],
+                }
+                if rec["last_error_at"]
+                else None
+            ),
+        }
+
+    configured_count = sum(1 for v in providers_out.values() if v["configured"])
+    return {
+        "ai_ready": configured_count > 0,
+        "configured_provider_count": configured_count,
+        "default_model": settings.AI_DEFAULT_MODEL,
+        "fallback_model": settings.AI_FALLBACK_MODEL,
+        "request_timeout_seconds": settings.AI_REQUEST_TIMEOUT_SECONDS,
+        "probed_live": probe,
+        "providers": providers_out,
+        "search_providers": {
+            "tavily_configured": bool(creds.tavily_api_key.strip()),
+            "serper_configured": bool(creds.serper_api_key.strip()),
+            "brave_configured": bool(creds.brave_api_key.strip()),
+        },
+    }
+
+
+@router.get("/diagnostics")
+async def get_runtime_diagnostics(
+    probe: bool = False,
+    creds=Depends(bind_request_credentials),
+):
+    """Administrator health and diagnostics endpoint (zero secret exposure)."""
+    return await build_provider_diagnostics(creds, probe=probe)
 
 
 @router.get("/status")

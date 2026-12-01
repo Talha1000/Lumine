@@ -41,6 +41,6 @@ async def setup_test_db():
 
 @pytest.fixture
 async def client():
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=app, client=("testclient", 50000))
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

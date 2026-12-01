@@ -1,13 +1,15 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine, Base, AsyncSessionLocal
 from app.middleware.rate_limit import SlidingWindowRateLimiter
+from app.runtime.credentials import bind_request_credentials
 from app.runtime.model_registry import model_registry
+from app.routers.runtime import build_provider_diagnostics
 from app.services.billing_service import seed_subscription_plans
 from app.routers import auth, workspaces, projects, ai, export, billing, conversations, artifacts, runtime, files, memory, tools
 
@@ -92,12 +94,22 @@ app.include_router(tools.router, prefix=settings.API_V1_STR)
 
 @app.get("/health")
 @app.get(f"{settings.API_V1_STR}/health")
-async def health_check():
+async def health_check(_creds=Depends(bind_request_credentials)):
+    configured = model_registry.list_configured_models()
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT,
-        "configured_models": [m.id for m in model_registry.list_configured_models()],
-        "ai_mode": "multi_provider" if model_registry.any_provider_configured() else "local_deterministic_runtime",
+        "configured_models": [m.id for m in configured],
+        "ai_mode": "multi_provider" if configured else "unconfigured",
     }
+
+
+@app.get("/health/providers")
+@app.get(f"{settings.API_V1_STR}/health/providers")
+async def provider_health_diagnostics(
+    probe: bool = False,
+    creds=Depends(bind_request_credentials),
+):
+    return await build_provider_diagnostics(creds, probe=probe)

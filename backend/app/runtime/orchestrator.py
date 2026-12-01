@@ -13,6 +13,7 @@ Replaces simulated delays and hardcoded 'agent swarm' claims with:
 5. Telemetry persistence (provider, model, tokens, cost, latency, tool success).
 """
 
+import asyncio
 import logging
 import re
 import time
@@ -20,15 +21,39 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.telemetry import TelemetryEvent
+from app.runtime.diagnostics import sanitize_diagnostic_message
 from app.runtime.model_registry import ModelCapability
 from app.runtime.providers import provider_manager
 from app.runtime.router import model_router, RoutingDecision
 from app.services.context_engine import assemble_context
-from app.services.business_intelligence import business_intelligence
 from app.services.memory_service import maybe_extract_explicit_memory
 from app.services.tool_registry import tool_registry
 
 logger = logging.getLogger("lumine.orchestrator")
+
+
+_GREETING_PATTERN = re.compile(
+    r"^(hi|hello|hey|yo|greetings|good\s+(morning|afternoon|evening)|howdy)"
+    r"(\s+(there|lumine|assistant))?[\s!\.\?,]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_simple_greeting(message: str) -> bool:
+    return bool(_GREETING_PATTERN.match((message or "").strip()))
+
+
+def _user_facing_failure_message(error_type: Optional[str]) -> str:
+    if error_type == "rate_limit":
+        return "The AI model service is temporarily rate-limited. Please wait a moment and try again."
+    if error_type == "timeout":
+        return "The AI model request timed out before completing. Please try again."
+    if error_type == "auth_failure":
+        return (
+            "The AI model service could not authenticate with the configured provider credentials. "
+            "Please update your key in API Keys or contact an administrator."
+        )
+    return "The AI model service is temporarily unavailable. Please try again shortly."
 
 
 def _estimate_cost(model: Optional[ModelCapability], input_tokens: int, output_tokens: int) -> float:
@@ -170,100 +195,122 @@ class AIOrchestrator:
             final_model_used = routing.selected_model
             candidates = [routing.selected_model] + routing.fallback_models
             provider_succeeded = False
+            last_error_type: Optional[str] = None
+            last_error_msg: Optional[str] = None
+            last_failed_model = routing.selected_model
 
-            for candidate in candidates:
-                convo_msgs = list(messages_payload)
-                errored = False
-                for _round in range(4):
-                    round_text = []
-                    round_tools: List[Dict[str, Any]] = []
-                    async for ev in provider_manager.stream_chat(
-                        model=candidate,
-                        system_prompt=system_prompt,
-                        messages=convo_msgs,
-                        tools=tools,
-                        temperature=0.35 if routing.task_category in {"coding", "complex_reasoning"} else 0.55,
-                    ):
-                        etype = ev.get("type")
-                        if etype == "token":
-                            txt = ev.get("text", "")
-                            round_text.append(txt)
-                            yield {"event": "token", "data": {"text": txt}}
-                        elif etype == "tool_call":
-                            round_tools.append(ev)
-                        elif etype == "usage":
-                            total_in += int(ev.get("input_tokens", 0))
-                            total_out += int(ev.get("output_tokens", 0))
-                        elif etype == "error":
-                            errored = True
-                            yield {"event": "thinking", "data": {"status": f"Provider warning ({candidate.display_name}): {ev.get('error')}"}}
+            try:
+                for idx, candidate in enumerate(candidates):
+                    convo_msgs = list(messages_payload)
+                    errored = False
+                    for _round in range(6):
+                        round_text = []
+                        round_tools: List[Dict[str, Any]] = []
+                        async for ev in provider_manager.stream_chat(
+                            model=candidate,
+                            system_prompt=system_prompt,
+                            messages=convo_msgs,
+                            tools=tools,
+                            temperature=0.35 if routing.task_category in {"coding", "complex_reasoning"} else 0.55,
+                        ):
+                            etype = ev.get("type")
+                            if etype == "token":
+                                txt = ev.get("text", "")
+                                round_text.append(txt)
+                                yield {"event": "token", "data": {"text": txt}}
+                            elif etype == "tool_call":
+                                round_tools.append(ev)
+                            elif etype == "usage":
+                                total_in += int(ev.get("input_tokens", 0))
+                                total_out += int(ev.get("output_tokens", 0))
+                            elif etype == "error":
+                                errored = True
+                                last_error_type = ev.get("error_type") or "http_error"
+                                last_error_msg = sanitize_diagnostic_message(ev.get("error") or "Provider request failed")
+                                last_failed_model = candidate
+                                logger.warning(
+                                    "[orchestrator] provider=%s model=%s failed (%s): %s",
+                                    candidate.provider,
+                                    candidate.id,
+                                    last_error_type,
+                                    last_error_msg,
+                                )
+                                if idx + 1 < len(candidates):
+                                    yield {
+                                        "event": "thinking",
+                                        "data": {"status": "Primary model unavailable; switching to backup model..."},
+                                    }
+                                break
+
+                        if errored:
                             break
 
-                    if errored:
-                        break
+                        if not round_tools:
+                            provider_succeeded = True
+                            final_model_used = candidate
+                            break
 
-                    if not round_tools:
-                        provider_succeeded = True
-                        final_model_used = candidate
-                        break
-
-                    # Record assistant tool call turn and execute tools cleanly
-                    convo_msgs.append(
-                        {
-                            "role": "assistant",
-                            "content": "".join(round_text),
-                            "tool_calls": [
-                                {"id": tc["id"], "name": tc["name"], "arguments": tc["arguments"]}
-                                for tc in round_tools
-                            ],
-                        }
-                    )
-
-                    for tc in round_tools:
-                        yield {
-                            "event": "tool_call",
-                            "data": {"tool": tc["name"], "status": "executing", "input": tc["arguments"]},
-                        }
-                        t_res = await tool_registry.execute_tool(
-                            name=tc["name"],
-                            arguments=tc.get("arguments") or {},
-                            db=db,
-                            user_id=user_id,
-                            project_id=project_id,
-                            staged_files=staged_files,
-                        )
-                        yield {"event": "tool_call", "data": t_res.to_dict()}
-
-                        # Surface verified citations or artifacts immediately
-                        if t_res.success and tc["name"] == "web_search":
-                            for r in (t_res.output or {}).get("results", []):
-                                collected_citations.append(
-                                    {
-                                        "title": r.get("title", ""),
-                                        "url": r.get("url", ""),
-                                        "domain": r.get("domain", ""),
-                                        "snippet": r.get("snippet", ""),
-                                        "published_date": r.get("published_date"),
-                                        "verified_live": True,
-                                    }
-                                )
-                            if collected_citations:
-                                yield {"event": "citations", "data": {"sources": collected_citations}}
-
-                        if t_res.success and tc["name"] == "create_deliverable" and isinstance(t_res.output, dict):
-                            yield {"event": "artifact", "data": t_res.output}
-
+                        # Record assistant tool call turn and execute tools cleanly
                         convo_msgs.append(
                             {
-                                "role": "tool",
-                                "tool_call_id": tc["id"],
-                                "tool_name": tc["name"],
-                                "content": str(t_res.output if t_res.success else t_res.error)[:6000],
+                                "role": "assistant",
+                                "content": "".join(round_text),
+                                "tool_calls": [
+                                    {"id": tc["id"], "name": tc["name"], "arguments": tc["arguments"]}
+                                    for tc in round_tools
+                                ],
                             }
                         )
 
-                if provider_succeeded:
-                    break
+                        for tc in round_tools:
+                            yield {
+                                "event": "tool_call",
+                                "data": {"tool": tc["name"], "status": "executing", "input": tc["arguments"]},
+                            }
+                            t_res = await tool_registry.execute_tool(
+                                name=tc["name"],
+                                arguments=tc.get("arguments") or {},
+                                db=db,
+                                user_id=user_id,
+                                project_id=project_id,
+                                staged_files=staged_files,
+                            )
+                            yield {"event": "tool_call", "data": t_res.to_dict()}
+
+                            # Surface verified citations or artifacts immediately
+                            if t_res.success and tc["name"] == "web_search":
+                                for r in (t_res.output or {}).get("results", []):
+                                    collected_citations.append(
+                                        {
+                                            "title": r.get("title", ""),
+                                            "url": r.get("url", ""),
+                                            "domain": r.get("domain", ""),
+                                            "snippet": r.get("snippet", ""),
+                                            "published_date": r.get("published_date"),
+                                            "verified_live": True,
+                                        }
+                                    )
+                                if collected_citations:
+                                    yield {"event": "citations", "data": {"sources": collected_citations}}
+
+                            if t_res.success and tc["name"] == "create_deliverable" and isinstance(t_res.output, dict):
+                                yield {"event": "artifact", "data": t_res.output}
+
+                            convo_msgs.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tc["id"],
+                                    "tool_name": tc["name"],
+                                    "content": str(t_res.output if t_res.success else t_res.error)[:6000],
+                                }
+                            )
+
+                    if provider_succeeded:
+                        break
+            except asyncio.CancelledError:
+                latency_ms = round((time.perf_counter() - t_start) * 1000, 1)
+                logger.info("[orchestrator] stream cancelled after %sms", latency_ms)
+                raise
 
             latency_ms = round((time.perf_counter() - t_start) * 1000, 1)
             est_cost = _estimate_cost(final_model_used, total_in, total_out)
@@ -306,179 +353,89 @@ class AIOrchestrator:
                 }
                 return
 
-        # 4. Path B: No External LLM Provider Key Available (or all upstream providers errored)
-        # Execute real deterministic local tools truthfully without pretending live LLM prose!
-        async for ev in self._run_deterministic_local_runtime(
-            user_message=user_message,
-            routing=routing,
-            ctx=ctx,
-            db=db,
-            user_id=user_id,
-            conversation_id=conversation_id,
-            project_id=project_id,
-            staged_files=staged_files,
-            t_start=t_start,
-        ):
-            yield ev
-
-    async def _run_deterministic_local_runtime(
-        self,
-        user_message: str,
-        routing: RoutingDecision,
-        ctx: Dict[str, Any],
-        db: Optional[AsyncSession],
-        user_id: Optional[str],
-        conversation_id: Optional[str],
-        project_id: Optional[str],
-        staged_files: Optional[Dict[str, str]],
-        t_start: float,
-    ) -> AsyncGenerator[Dict[str, Any], None]:
-        msg_lower = user_message.lower().strip()
-        summary_chunks: List[str] = []
-        citations: List[Dict[str, Any]] = []
-        artifact_emitted = False
-
-        # A. Explicit Python code block -> execute in real sandbox!
-        code_match = re.search(r"```(?:python|py)?\s*\n(.*?)```", user_message, re.DOTALL | re.IGNORECASE)
-        if code_match:
-            code_body = code_match.group(1).strip()
-            t_res = await tool_registry.execute_tool("run_python", {"code": code_body}, staged_files=staged_files)
-            yield {"event": "tool_call", "data": t_res.to_dict()}
-            if t_res.success:
-                out = t_res.output or {}
-                summary_chunks.append(
-                    f"**Python Sandbox Output** *(exit 0 in {out.get('execution_ms')}ms)*:\n```text\n{out.get('stdout') or '(no stdout)'}\n```"
+            # All configured candidates failed — record diagnostics & return concise user error
+            if db is not None:
+                await self._log_telemetry(
+                    db,
+                    user_id=user_id,
+                    conversation_id=conversation_id,
+                    provider=last_failed_model.provider,
+                    model_id=last_failed_model.id,
+                    category=routing.task_category,
+                    in_tok=total_in,
+                    out_tok=total_out,
+                    cost=0.0,
+                    latency_ms=latency_ms,
+                    success=False,
+                    error_message=last_error_msg,
                 )
-                for gf in out.get("generated_files", []):
-                    summary_chunks.append(f"- Generated file: [{gf['file_name']}]({gf['url']})")
-            else:
-                summary_chunks.append(f"**Python Sandbox Error**:\n```text\n{t_res.error}\n```")
-
-        # B. Pure mathematical expression -> run AST-safe deterministic evaluator
-        elif re.fullmatch(r"[\d\.\+\-\*\/\(\)\s\^]+", msg_lower) or re.match(r"^(?:calculate|compute|eval)\s+(.+)$", msg_lower):
-            expr = re.sub(r"^(?:calculate|compute|eval)\s+", "", user_message.strip(), flags=re.IGNORECASE).replace("^", "**")
-            t_res = await tool_registry.execute_tool("calculate_math", {"expression": expr})
-            yield {"event": "tool_call", "data": t_res.to_dict()}
-            if t_res.success:
-                summary_chunks.append(f"**Deterministic Calculation**\n\n`{expr}` = **`{t_res.output['result']}`**")
-            else:
-                summary_chunks.append(f"Calculation error: `{t_res.error}`")
-
-        # C. Uploaded file chunks retrieved -> surface verified file excerpts
-        if ctx["file_hits"]:
-            excerpts = "\n\n".join(
-                f"- **{h['provenance']}** *(score {h['score']})*:\n  > {h['content'][:280].replace(chr(10), ' ')}"
-                for h in ctx["file_hits"][:3]
-            )
-            summary_chunks.append(f"**Relevant Excerpts From Uploaded Files**\n\n{excerpts}")
-
-        # D. Live web research when explicitly requested or routing=research
-        if routing.task_category == "research" or msg_lower.startswith(("search ", "look up ")):
-            q_clean = re.sub(r"^(?:search the web for|search for|search|look up)\s+", "", user_message.strip(), flags=re.IGNORECASE)
-            t_res = await tool_registry.execute_tool("web_search", {"query": q_clean, "max_results": 4})
-            yield {"event": "tool_call", "data": t_res.to_dict()}
-            if t_res.success and (t_res.output or {}).get("results"):
-                results = t_res.output["results"]
-                citations = [
-                    {
-                        "title": r["title"],
-                        "url": r["url"],
-                        "domain": r["domain"],
-                        "snippet": r["snippet"],
-                        "published_date": r.get("published_date"),
-                        "verified_live": True,
-                    }
-                    for r in results
-                ]
-                yield {"event": "citations", "data": {"sources": citations}}
-                bullets = "\n".join(f"- [{r['title']}]({r['url']}) — {r['snippet'][:180]}" for r in results)
-                summary_chunks.append(f"**Live Web Search Results** *(via {t_res.output.get('provider')})*:\n\n{bullets}")
-            else:
-                summary_chunks.append(f"Live web search returned no reachable results ({t_res.error or 'network unavailable'}).")
-
-        # E. Structured deliverable creation when explicitly requested
-        if routing.task_category == "deliverable":
-            atype = (
-                "presentation" if any(k in msg_lower for k in ["slide", "deck", "presentation", "pptx"])
-                else "spreadsheet" if any(k in msg_lower for k in ["spreadsheet", "excel", "xlsx", "financial model"])
-                else "diagram" if any(k in msg_lower for k in ["diagram", "mermaid", "flowchart", "architecture"])
-                else "document"
-            )
-            t_res = await tool_registry.execute_tool(
-                "create_deliverable",
-                {
-                    "artifact_type": atype,
-                    "title": business_intelligence.extract_core_topic(user_message) if len(user_message) > 25 else user_message.strip(),
-                    "prompt": user_message,
+            msg = _user_facing_failure_message(last_error_type)
+            yield {"event": "token", "data": {"text": msg}}
+            yield {
+                "event": "usage",
+                "data": {
+                    "provider": last_failed_model.provider,
+                    "model_id": last_failed_model.id,
+                    "input_tokens": total_in,
+                    "output_tokens": total_out,
+                    "estimated_cost_usd": 0.0,
+                    "latency_ms": latency_ms,
+                    "error": True,
+                    "error_type": last_error_type,
                 },
-            )
-            yield {"event": "tool_call", "data": t_res.to_dict()}
-            if t_res.success and isinstance(t_res.output, dict):
-                artifact_emitted = True
-                yield {"event": "artifact", "data": t_res.output}
-                summary_chunks.append(
-                    f"Created an editable **{atype}** template artifact on the right canvas (**is_demo_output: true** because no external LLM API key is active)."
-                )
+            }
+            yield {"event": "done", "data": {"suggested_followups": []}}
+            return
 
-        # Honest status notice when no external LLM provider key is configured
-        if not summary_chunks:
-            summary_chunks.append(
-                "**Local Runtime Active (No External AI Model Key Configured)**\n\n"
-                "I did not generate a simulated answer because no external language model credential (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, or `COMPATIBLE_BASE_URL`) is currently configured on this server.\n\n"
-                "**What works right now locally without an API key:**\n"
-                "- **Python code execution** (send a ```` ```python ```` code block to run data analysis, math, or generate charts)\n"
-                "- **Deterministic math** (e.g. `(1450000 * 1.25) / 12`)\n"
-                "- **Document & CSV upload / search** (attach PDF, DOCX, XLSX, PPTX, or CSV files)\n"
-                "- **Live web search** (when network access is available, e.g. `search latest Python 3.13 release`)\n"
-                "- **Editable template deliverables** in Document, Presentation, Spreadsheet, and Diagram studios"
+        # 4. Path B: No External LLM Provider Configured
+        # Never disguise a missing model as an active assistant or leak server diagnostics into chat.
+        logger.warning(
+            "[orchestrator] No external AI model provider configured (category=%s). "
+            "Set a provider key on the server or connect one in workspace settings.",
+            routing.task_category,
+        )
+        if _is_simple_greeting(user_message):
+            response_text = (
+                "Hello! How can I help today? Please note that full AI conversation and analysis "
+                "require a connected language model provider, which is not currently active."
             )
-        elif not artifact_emitted and not code_match and not ctx["file_hits"] and not citations:
-            pass
         else:
-            summary_chunks.append(
-                "\n*Note: Synthesized locally via deterministic Lumine tools. Set `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, or `COMPATIBLE_BASE_URL` for full frontier model reasoning.*"
+            response_text = (
+                "The AI model service is currently unavailable because no external language model is connected. "
+                "Please connect a model provider in API Keys or contact an administrator to configure the service."
             )
 
-        full_text = "\n\n".join(summary_chunks)
-        yield {"event": "token", "data": {"text": full_text}}
-
+        yield {"event": "token", "data": {"text": response_text}}
         latency_ms = round((time.perf_counter() - t_start) * 1000, 1)
         if db is not None:
             await self._log_telemetry(
                 db,
                 user_id=user_id,
                 conversation_id=conversation_id,
-                provider="local",
-                model_id="deterministic_runtime",
+                provider="unconfigured",
+                model_id="unavailable",
                 category=routing.task_category,
                 in_tok=ctx["estimated_tokens"],
-                out_tok=len(full_text) // 4,
+                out_tok=len(response_text) // 4,
                 cost=0.0,
                 latency_ms=latency_ms,
-                success=True,
+                success=False,
+                error_message="No external AI provider configured",
             )
-
         yield {
             "event": "usage",
             "data": {
-                "provider": "local",
-                "model_id": "deterministic_runtime",
+                "provider": "unconfigured",
+                "model_id": "unavailable",
                 "input_tokens": ctx["estimated_tokens"],
-                "output_tokens": max(1, len(full_text) // 4),
+                "output_tokens": max(1, len(response_text) // 4),
                 "estimated_cost_usd": 0.0,
                 "latency_ms": latency_ms,
+                "error": True,
+                "error_type": "unconfigured",
             },
         }
-        yield {
-            "event": "done",
-            "data": {
-                "suggested_followups": [
-                    "Run a Python pandas calculation",
-                    "Upload a PDF, CSV, or XLSX file to query",
-                    "Search the web for a recent topic",
-                ]
-            },
-        }
+        yield {"event": "done", "data": {"suggested_followups": []}}
 
     async def _log_telemetry(
         self,

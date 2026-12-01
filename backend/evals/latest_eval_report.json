@@ -15,7 +15,7 @@
       "actual": "7/7 matched",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 1.1,
+      "latency_ms": 0.57,
       "model": "deterministic"
     },
     {
@@ -26,7 +26,7 @@
       "actual": "1055000.0 & 300.0",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 0.2,
+      "latency_ms": 0.18,
       "model": "deterministic"
     },
     {
@@ -37,7 +37,7 @@
       "actual": "55",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 2012.9,
+      "latency_ms": 1076.07,
       "model": "deterministic"
     },
     {
@@ -48,7 +48,7 @@
       "actual": "Module 'socket' is blocked in the execution sandbox.",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 0.3,
+      "latency_ms": 0.23,
       "model": "deterministic"
     },
     {
@@ -59,7 +59,7 @@
       "actual": "rows=10, anomalies=[\"Statistical Outliers in 'Revenue': 1 rows deviate > 2.5 standard deviations from mean (e.g. values: 5,000.00).\"]",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 29.42,
+      "latency_ms": 13.85,
       "model": "deterministic"
     },
     {
@@ -70,7 +70,7 @@
       "actual": "blocked=True",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 15.26,
+      "latency_ms": 3.24,
       "model": "deterministic"
     },
     {
@@ -81,7 +81,7 @@
       "actual": "valid=True",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 627.48,
+      "latency_ms": 319.51,
       "model": "deterministic"
     },
     {
@@ -92,7 +92,7 @@
       "actual": "status=indexed",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 0.39,
+      "latency_ms": 0.14,
       "model": "deterministic"
     },
     {

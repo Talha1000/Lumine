@@ -6,6 +6,7 @@ Provides normalized streaming & non-streaming chat completion, multimodal input
 encoding, structured tool calling, token metering, and structured error telemetry.
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -15,6 +16,7 @@ import httpx
 
 from app.config import settings
 from app.runtime.credentials import get_effective_credentials
+from app.runtime.diagnostics import provider_diagnostics, sanitize_diagnostic_message
 from app.runtime.model_registry import ModelCapability
 
 logger = logging.getLogger("lumine.providers")
@@ -54,7 +56,32 @@ def _safe_json_loads(raw: str) -> Dict[str, Any]:
         return {}
 
 
+def _classify_http_status(status_code: int) -> str:
+    if status_code in (401, 403):
+        return "auth_failure"
+    if status_code == 429:
+        return "rate_limit"
+    if status_code >= 500:
+        return "connectivity"
+    return "http_error"
+
+
+def _classify_exception(exc: Exception) -> str:
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, (httpx.ConnectError, httpx.NetworkError, httpx.RemoteProtocolError)):
+        return "connectivity"
+    return "http_error"
+
+
 class ProviderManager:
+    def __init__(self, transport: Optional[httpx.AsyncBaseTransport] = None) -> None:
+        self._transport = transport
+
+    def set_transport(self, transport: Optional[httpx.AsyncBaseTransport]) -> None:
+        """Allows dependency injection of an httpx transport (e.g. MockTransport in tests)."""
+        self._transport = transport
+
     def _headers_openai(self, api_key: str) -> Dict[str, str]:
         headers = {"Content-Type": "application/json"}
         if api_key:
@@ -253,15 +280,25 @@ class ProviderManager:
         finish_reason = "stop"
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(
+                timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+                transport=self._transport,
+            ) as client:
                 async with client.stream(
                     "POST", url, headers=self._headers_openai(api_key), json=payload
                 ) as response:
                     if response.status_code != 200:
                         body = await response.aread()
+                        err_type = _classify_http_status(response.status_code)
+                        raw_msg = f"{model.provider} HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}"
+                        safe_msg = sanitize_diagnostic_message(raw_msg)
+                        provider_diagnostics.record_failure(model.provider, err_type, safe_msg, response.status_code)
+                        logger.warning("[provider:%s] %s HTTP %s", model.provider, err_type, response.status_code)
                         yield {
                             "type": "error",
-                            "error": f"{model.provider} HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}",
+                            "error": safe_msg,
+                            "error_type": err_type,
+                            "status_code": response.status_code,
                         }
                         return
 
@@ -317,13 +354,22 @@ class ProviderManager:
                         "name": buf["name"],
                         "arguments": _safe_json_loads(buf["args"]),
                     }
+            latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+            provider_diagnostics.record_success(model.provider, model.id, latency_ms)
             yield {
                 "type": "done",
                 "finish_reason": finish_reason,
-                "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "latency_ms": latency_ms,
             }
+        except asyncio.CancelledError:
+            logger.info("[provider:%s] stream cancelled by client", model.provider)
+            raise
         except Exception as exc:
-            yield {"type": "error", "error": f"{model.provider} request failed: {exc}"}
+            err_type = _classify_exception(exc)
+            safe_msg = sanitize_diagnostic_message(f"{model.provider} request failed: {exc}")
+            provider_diagnostics.record_failure(model.provider, err_type, safe_msg, None)
+            logger.warning("[provider:%s] %s: %s", model.provider, err_type, safe_msg)
+            yield {"type": "error", "error": safe_msg, "error_type": err_type, "status_code": None}
 
     async def _stream_anthropic(
         self,
@@ -417,13 +463,23 @@ class ProviderManager:
         output_tokens = 0
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(
+                timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+                transport=self._transport,
+            ) as client:
                 async with client.stream("POST", url, headers=headers, json=payload) as response:
                     if response.status_code != 200:
                         body = await response.aread()
+                        err_type = _classify_http_status(response.status_code)
+                        raw_msg = f"anthropic HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}"
+                        safe_msg = sanitize_diagnostic_message(raw_msg)
+                        provider_diagnostics.record_failure("anthropic", err_type, safe_msg, response.status_code)
+                        logger.warning("[provider:anthropic] %s HTTP %s", err_type, response.status_code)
                         yield {
                             "type": "error",
-                            "error": f"anthropic HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}",
+                            "error": safe_msg,
+                            "error_type": err_type,
+                            "status_code": response.status_code,
                         }
                         return
 
@@ -466,14 +522,23 @@ class ProviderManager:
                             usage = event.get("usage") or {}
                             output_tokens = usage.get("output_tokens", output_tokens)
 
+            latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+            provider_diagnostics.record_success("anthropic", model.id, latency_ms)
             yield {"type": "usage", "input_tokens": input_tokens, "output_tokens": output_tokens}
             yield {
                 "type": "done",
                 "finish_reason": "stop",
-                "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "latency_ms": latency_ms,
             }
+        except asyncio.CancelledError:
+            logger.info("[provider:anthropic] stream cancelled by client")
+            raise
         except Exception as exc:
-            yield {"type": "error", "error": f"anthropic request failed: {exc}"}
+            err_type = _classify_exception(exc)
+            safe_msg = sanitize_diagnostic_message(f"anthropic request failed: {exc}")
+            provider_diagnostics.record_failure("anthropic", err_type, safe_msg, None)
+            logger.warning("[provider:anthropic] %s: %s", err_type, safe_msg)
+            yield {"type": "error", "error": safe_msg, "error_type": err_type, "status_code": None}
 
     async def _stream_gemini(
         self,
@@ -575,13 +640,23 @@ class ProviderManager:
         output_tokens = 0
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(
+                timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+                transport=self._transport,
+            ) as client:
                 async with client.stream("POST", url, json=payload) as response:
                     if response.status_code != 200:
                         body = await response.aread()
+                        err_type = _classify_http_status(response.status_code)
+                        raw_msg = f"google HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}"
+                        safe_msg = sanitize_diagnostic_message(raw_msg)
+                        provider_diagnostics.record_failure("google", err_type, safe_msg, response.status_code)
+                        logger.warning("[provider:google] %s HTTP %s", err_type, response.status_code)
                         yield {
                             "type": "error",
-                            "error": f"google HTTP {response.status_code}: {body.decode('utf-8', 'ignore')[:300]}",
+                            "error": safe_msg,
+                            "error_type": err_type,
+                            "status_code": response.status_code,
                         }
                         return
 
@@ -615,14 +690,23 @@ class ProviderManager:
                                     "arguments": fc.get("args") or {},
                                 }
 
+            latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+            provider_diagnostics.record_success("google", model.id, latency_ms)
             yield {"type": "usage", "input_tokens": input_tokens, "output_tokens": output_tokens}
             yield {
                 "type": "done",
                 "finish_reason": "stop",
-                "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "latency_ms": latency_ms,
             }
+        except asyncio.CancelledError:
+            logger.info("[provider:google] stream cancelled by client")
+            raise
         except Exception as exc:
-            yield {"type": "error", "error": f"google request failed: {exc}"}
+            err_type = _classify_exception(exc)
+            safe_msg = sanitize_diagnostic_message(f"google request failed: {exc}")
+            provider_diagnostics.record_failure("google", err_type, safe_msg, None)
+            logger.warning("[provider:google] %s: %s", err_type, safe_msg)
+            yield {"type": "error", "error": safe_msg, "error_type": err_type, "status_code": None}
 
 
 provider_manager = ProviderManager()
