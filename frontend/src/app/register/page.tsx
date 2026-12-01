@@ -58,14 +58,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-architectural-grain flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-spatial-grid flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-block mb-5">
-          <LumineLogo size={30} />
+          <LumineLogo size={26} />
         </Link>
         <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark">
-          Create your{' '}
-          <span className="font-serif italic font-normal text-brand-clay">workspace</span>
+          Create your workspace
         </h1>
         <p className="mt-1.5 text-xs text-ink-secondary dark:text-ink-secondary-dark">
           Start generating models, decks, and business briefs for free.

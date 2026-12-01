@@ -487,20 +487,14 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     <div className="flex flex-col h-full bg-surface-white dark:bg-surface-dark border-r border-hairline-light dark:border-hairline-dark">
       
       {/* Conversation Header */}
-      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-canvas-light/60 dark:bg-canvas-dark/60 shrink-0">
+      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-canvas-light/80 dark:bg-canvas-dark/80 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2 h-2 rounded-full bg-brand-forest animate-pulse shrink-0" />
-          <span className="text-[11px] font-mono font-semibold tracking-wider text-ink-primary dark:text-ink-dark uppercase truncate">
-            Intelligence Console
+          <span className="text-xs font-medium text-ink-primary dark:text-ink-dark truncate">
+            Workspace thread
           </span>
           {industryName && (
-            <span className="hidden lg:inline-block text-[10px] text-brand-clay font-medium px-2 py-0.5 rounded-full bg-brand-clay/10 truncate max-w-[140px]">
+            <span className="hidden lg:inline-block text-[10.5px] text-ink-secondary dark:text-ink-secondary-dark font-medium px-2 py-0.5 rounded-full bg-canvas-light-subtle dark:bg-surface-dark-elevated truncate max-w-[140px]">
               {industryName}
-            </span>
-          )}
-          {conversationId && (
-            <span className="text-[10px] text-ink-muted font-mono px-1.5 py-0.5 rounded bg-canvas-light-subtle dark:bg-canvas-dark shrink-0">
-              {conversationId.slice(0, 8)}
             </span>
           )}
         </div>
@@ -590,14 +584,11 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
         {messages.length === 0 ? (
           <div className="h-full flex flex-col justify-center max-w-xl mx-auto py-8 space-y-6">
             <div className="text-center space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white mx-auto flex items-center justify-center shadow-sm">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h2 className="text-lg font-medium text-neutral-900 dark:text-white">
-                How can Lumine assist your business today?
+              <h2 className="font-display text-xl font-medium tracking-tight text-ink-primary dark:text-ink-dark">
+                How can Lumine assist today?
               </h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-md mx-auto">
-                Ask questions, generate board-grade deliverables, run financial calculations, or explore verified market intelligence.
+              <p className="text-xs text-ink-secondary dark:text-ink-secondary-dark max-w-md mx-auto leading-relaxed">
+                Ask questions, draft board-ready briefs, model scenarios, or analyze uploaded datasets.
               </p>
             </div>
 
@@ -606,12 +597,12 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
                 <button
                   key={i}
                   onClick={() => executeSend(starter.prompt)}
-                  className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950/40 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/60 text-left transition-all group"
+                  className="p-3.5 rounded-2xl border border-hairline-light dark:border-hairline-dark bg-canvas-light/70 dark:bg-canvas-dark/60 hover:bg-canvas-light-subtle dark:hover:bg-surface-dark-elevated text-left transition-colors group"
                 >
-                  <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                  <p className="text-xs font-semibold text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
                     {starter.title}
                   </p>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
+                  <p className="text-[11px] text-ink-secondary dark:text-ink-secondary-dark mt-1 line-clamp-2">
                     {starter.desc}
                   </p>
                 </button>

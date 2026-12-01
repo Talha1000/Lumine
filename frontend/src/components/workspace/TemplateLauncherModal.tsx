@@ -120,7 +120,7 @@ export const TemplateLauncherModal: React.FC<TemplateLauncherModalProps> = ({
     switch (type) {
       case 'sheets': return <Table className="w-3.5 h-3.5 text-brand-forest" />;
       case 'decks': return <Presentation className="w-3.5 h-3.5 text-brand-ochre" />;
-      case 'docs': return <FileText className="w-3.5 h-3.5 text-brand-azure" />;
+      case 'docs': return <FileText className="w-3.5 h-3.5 text-ink-primary dark:text-ink-dark" />;
       case 'diagrams': return <GitBranch className="w-3.5 h-3.5 text-brand-clay" />;
       default: return <Layers className="w-3.5 h-3.5" />;
     }

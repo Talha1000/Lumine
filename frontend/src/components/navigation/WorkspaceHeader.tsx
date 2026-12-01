@@ -61,7 +61,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   }, []);
 
   return (
-    <header className="h-14 w-full border-b border-hairline-light dark:border-hairline-dark bg-surface-white/90 dark:bg-surface-dark/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-40 relative transition-colors">
+    <header className="h-14 w-full border-b border-hairline-light dark:border-hairline-dark bg-canvas-light/95 dark:bg-canvas-dark/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-40 relative transition-colors">
       {/* Left: Mobile Drawer Trigger, Breadcrumb & Industry Selector */}
       <div className="flex items-center gap-3">
         <button
@@ -175,7 +175,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: -4 }}
                 transition={{ duration: 0.15 }}
-                className="absolute right-0 mt-1.5 w-32 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1 z-50 text-xs"
+                className="absolute right-0 mt-1.5 w-32 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-float py-1 z-50 text-xs"
               >
                 <button
                   onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
@@ -228,7 +228,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: -4 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-1.5 w-48 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1.5 z-50 text-xs"
+                  className="absolute right-0 mt-1.5 w-48 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-float py-1.5 z-50 text-xs"
                 >
                   <div className="px-3 py-2 border-b border-hairline-light dark:border-hairline-dark">
                     <div className="font-semibold text-ink-primary dark:text-ink-dark truncate">{user.full_name || 'Account'}</div>

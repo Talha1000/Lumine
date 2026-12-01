@@ -73,7 +73,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         />
       )}
       <aside
-        className={`flex flex-col justify-between border-r border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-all duration-200 shrink-0 select-none ${
+        className={`flex flex-col justify-between border-r border-hairline-light dark:border-hairline-dark bg-canvas-light dark:bg-canvas-dark transition-all duration-200 shrink-0 select-none ${
           isMobileOpen
             ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-2xl sm:static sm:z-30'
             : 'hidden sm:flex relative z-30'
@@ -120,19 +120,19 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                   onClick={() => onSelectTab(item.id)}
                   className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors z-10 ${
                     isActive
-                      ? 'text-white dark:text-neutral-900 font-semibold'
-                      : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white hover:bg-canvas-warm dark:hover:bg-neutral-800/50'
+                      ? 'text-white dark:text-ink-primary font-semibold'
+                      : 'text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-light-subtle dark:hover:bg-surface-dark'
                   }`}
                   title={isCollapsed ? item.label : undefined}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="activeSidebarNavPill"
-                      className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs -z-10"
+                      className="absolute inset-0 bg-ink-primary dark:bg-ink-dark rounded-xl shadow-xs -z-10"
                       transition={{ type: "spring", stiffness: 400, damping: 30 }}
                     />
                   )}
-                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-neutral-900' : 'text-brand-clay'}`}>
+                  <span className={`shrink-0 ${isActive ? 'text-white dark:text-ink-primary' : 'text-ink-secondary dark:text-ink-secondary-dark'}`}>
                     {item.icon}
                   </span>
                   {!isCollapsed && <span className="truncate">{item.label}</span>}

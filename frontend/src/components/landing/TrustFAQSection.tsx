@@ -1,98 +1,69 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
 import { Plus } from 'lucide-react';
 
 export const TrustFAQSection: React.FC = () => {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
   const faqs = [
     {
-      q: 'Are generated deliverables genuine editable files or static previews?',
-      a: 'Every export from Lumine is a genuine OpenXML or vector office deliverable: editable PowerPoint (.pptx) decks with native shapes and speaker notes, Word (.docx) executive documents, PDF briefs, and Excel (.xlsx) workbooks with working structure.',
+      q: 'Are generated deliverables real editable files or static previews?',
+      a: 'Every download from Lumine is a real native file: editable PowerPoint (.pptx) decks with vector layouts and speaker notes, Word (.docx) executive documents, PDF briefs, and Excel (.xlsx) workbooks with structured sheets.',
     },
     {
-      q: 'How does Lumine isolate organizational data?',
-      a: 'Workspaces, projects, and uploaded documents are stored per user account behind authenticated JWT boundaries. Your inputs are never exposed across accounts or used to train public foundation models.',
+      q: 'How is organizational workspace data isolated?',
+      a: 'Workspaces, projects, and uploaded spreadsheets stay scoped to each authenticated account behind JWT access checks. Your files are not shared across tenants.',
     },
     {
-      q: 'Does Lumine work even without an external AI key?',
-      a: 'Yes. Lumine pairs optional frontier Gemini streaming with a built-in deterministic business synthesis engine and Pandas statistical engine so structured deliverables and exports work immediately.',
+      q: 'Does Lumine require an external AI API key to run?',
+      a: 'No. Lumine supports streaming frontier Gemini synthesis when configured and automatically provides a deterministic structured engine and Pandas statistical engine so exports work immediately.',
     },
     {
-      q: 'Can deliverables be edited directly before exporting?',
-      a: 'Yes. Both the Split Engine artifact canvas and the dedicated Document, Presentation, Spreadsheet, and Diagram studios support inline editing and version snapshots prior to download.',
+      q: 'Can deliverables be edited inline before exporting?',
+      a: 'Yes. Both the Split Engine artifact canvas and the dedicated Document, Presentation, Spreadsheet, and Diagram studios let you refine text, assumptions, or diagram source before downloading.',
     },
     {
-      q: 'Are financial projections or contract drafts legally binding?',
-      a: 'No. Outputs include explicit disclaimers and are intended as executive working drafts that should be reviewed by qualified financial or legal counsel before execution.',
+      q: 'Are financial forecasts or contract drafts advisory or legally binding?',
+      a: 'Outputs are structured executive working drafts accompanied by explicit assumptions and disclaimers, intended for qualified human review prior to execution.',
     },
   ];
 
   return (
-    <section className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark">
+    <section
+      aria-labelledby="faq-heading"
+      className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark"
+    >
       <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-        {/* Asymmetric 2-Column Editorial Split (35% Sticky Left + 65% Hairline Accordion Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start text-left">
-          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-brand-clay font-semibold block">
-              08 · Questions & Standards
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark leading-[1.08]">
-              Clear answers on{' '}
-              <span className="font-serif italic font-normal text-ink-secondary dark:text-ink-secondary-dark">
-                files & trust.
-              </span>
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <h2
+              id="faq-heading"
+              className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.035em] text-ink-primary dark:text-ink-dark leading-[1.08]"
+            >
+              Questions &amp; standards.
             </h2>
-
-            <div className="pt-4 border-t border-hairline-light dark:border-hairline-dark space-y-2.5 text-xs text-ink-secondary dark:text-ink-secondary-dark">
-              <div>• Zero training on workspace artifacts</div>
-              <div>• Genuine .xlsx, .pptx, .docx, .pdf & .svg</div>
-              <div>• Multi-version history inside every project</div>
-            </div>
+            <p className="text-sm text-ink-secondary dark:text-ink-secondary-dark leading-relaxed">
+              Practical details on file formats, workspace boundaries, and live version editing.
+            </p>
           </div>
 
-          <div className="lg:col-span-8 border-t border-hairline-light dark:border-hairline-dark divide-y divide-hairline-light dark:divide-hairline-dark">
-            {faqs.map((faq, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div key={idx} className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full py-5 text-left flex items-center justify-between gap-6 group"
-                  >
-                    <span className="text-sm sm:text-base font-medium text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
-                      {faq.q}
-                    </span>
-                    <motion.span
-                      animate={{ rotate: isOpen ? 45 : 0 }}
-                      transition={{ duration: 0.18 }}
-                      className="text-ink-muted shrink-0"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </motion.span>
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <p className="pb-5 pr-8 text-xs sm:text-[13px] text-ink-secondary dark:text-ink-secondary-dark leading-relaxed">
-                          {faq.a}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+          <div className="lg:col-span-8 divide-y divide-hairline-light dark:divide-hairline-dark border-t border-b border-hairline-light dark:border-hairline-dark">
+            {faqs.map((faq, idx) => (
+              <details
+                key={faq.q}
+                open={idx === 0}
+                className="lumine-faq group"
+              >
+                <summary className="py-5 flex items-center justify-between gap-6 text-sm sm:text-base font-medium text-ink-primary dark:text-ink-dark hover:text-brand-clay transition-colors">
+                  <span>{faq.q}</span>
+                  <span className="faq-marker text-ink-muted shrink-0" aria-hidden="true">
+                    <Plus className="w-4 h-4" />
+                  </span>
+                </summary>
+                <div className="pb-5 pr-8 text-xs sm:text-[13.5px] text-ink-secondary dark:text-ink-secondary-dark leading-relaxed">
+                  {faq.a}
                 </div>
-              );
-            })}
+              </details>
+            ))}
           </div>
         </div>
       </div>

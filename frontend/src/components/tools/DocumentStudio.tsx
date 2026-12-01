@@ -113,16 +113,16 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
     <div className="space-y-8 max-w-4xl mx-auto py-2">
       
       {/* Parameter Box - Clean, purposeful */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm">
-        <div className="flex items-center justify-between pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-5">
+      <div className="p-6 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-card">
+        <div className="flex items-center justify-between pb-4 border-b border-hairline-light dark:border-hairline-dark mb-5">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-neutral-800 dark:text-neutral-200" />
-            <span className="font-medium text-sm text-neutral-900 dark:text-neutral-100">
-              Document Blueprint
+            <FileText className="w-4 h-4 text-brand-clay" />
+            <span className="font-medium text-sm text-ink-primary dark:text-ink-dark">
+              Document studio
             </span>
           </div>
-          <span className="text-xs text-neutral-500">
-            Word (.docx) & PDF Ready
+          <span className="text-xs text-ink-muted">
+            Word (.docx) &amp; PDF
           </span>
         </div>
 

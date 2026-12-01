@@ -65,7 +65,7 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
   return (
     <div className="space-y-6">
       {/* Ingestion Surface */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs">
+      <div className="p-6 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-card">
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300">

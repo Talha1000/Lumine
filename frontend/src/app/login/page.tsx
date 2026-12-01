@@ -42,14 +42,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-architectural-grain flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-spatial-grid flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-block mb-5">
-          <LumineLogo size={30} />
+          <LumineLogo size={26} />
         </Link>
         <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark">
-          Sign in to{' '}
-          <span className="font-serif italic font-normal text-brand-clay">Lumine</span>
+          Sign in to Lumine
         </h1>
         <p className="mt-1.5 text-xs text-ink-secondary dark:text-ink-secondary-dark">
           Continue to your connected business workspace.

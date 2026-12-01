@@ -145,23 +145,21 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
     <div className="space-y-8 max-w-4xl mx-auto py-2">
       
       {/* Parameter Box */}
-      <div className="p-6 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-spatial">
+      <div className="p-6 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-card">
         <div className="flex items-center justify-between pb-4 border-b border-hairline-light dark:border-hairline-dark mb-5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-brand-forest/10 text-brand-forest flex items-center justify-center">
-              <Table className="w-4 h-4" />
-            </div>
+            <Table className="w-4 h-4 text-brand-forest" />
             <div>
-              <span className="font-semibold text-xs sm:text-sm text-ink-primary dark:text-ink-dark block">
-                Financial Modeler & Scenario Engine
+              <span className="font-medium text-sm text-ink-primary dark:text-ink-dark block">
+                Financial model studio
               </span>
               <span className="text-[11px] text-ink-muted">
-                Cell-Free Natural Language Formulas · Native .xlsx Workbook
+                Plain-language rules &amp; native Excel (.xlsx)
               </span>
             </div>
           </div>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-forest/10 text-brand-forest font-mono hidden sm:inline-block">
-            Multi-Sheet Engine
+          <span className="text-xs text-ink-muted hidden sm:inline-block">
+            Multi-sheet workbook
           </span>
         </div>
 

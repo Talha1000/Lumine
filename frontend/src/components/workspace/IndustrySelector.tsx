@@ -135,7 +135,7 @@ export const IndustrySelector: React.FC<IndustrySelectorProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-80 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating p-2 z-50 text-xs">
+        <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-80 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-float p-2 z-50 text-xs">
           <div className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted uppercase tracking-wider border-b border-hairline-light dark:border-hairline-dark mb-1">
             Industry Intelligence Context
           </div>

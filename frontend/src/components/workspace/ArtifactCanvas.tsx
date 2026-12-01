@@ -97,16 +97,18 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
 
   if (!currentArtifact) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-neutral-50/50 dark:bg-neutral-950/40 text-neutral-400">
-        <div className="w-12 h-12 rounded-2xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center mb-3 text-neutral-400">
-          <Layers className="w-6 h-6" />
+      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-canvas-light dark:bg-canvas-dark bg-spatial-grid">
+        <div className="max-w-xs space-y-3 bg-surface-white/90 dark:bg-surface-dark/90 backdrop-blur-md p-6 rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-card">
+          <div className="w-10 h-10 rounded-xl bg-canvas-light-subtle dark:bg-surface-dark-elevated flex items-center justify-center mx-auto text-ink-secondary dark:text-ink-secondary-dark">
+            <Layers className="w-5 h-5" />
+          </div>
+          <h3 className="text-sm font-medium text-ink-primary dark:text-ink-dark">
+            Artifact canvas
+          </h3>
+          <p className="text-xs text-ink-secondary dark:text-ink-secondary-dark leading-relaxed">
+            Generated documents, presentations, financial models, and diagrams appear here for inline editing and export.
+          </p>
         </div>
-        <h3 className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-          Interactive Artifact Canvas
-        </h3>
-        <p className="text-xs text-neutral-500 max-w-sm mt-1">
-          When you request documents, presentations, spreadsheets, or diagrams in the conversation, they render here in high-fidelity for live editing and native file export.
-        </p>
       </div>
     );
   }
