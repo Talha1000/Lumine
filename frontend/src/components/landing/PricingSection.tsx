@@ -3,224 +3,208 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Check, ArrowRight } from 'lucide-react';
+import { Check, ArrowUpRight } from 'lucide-react';
 
 export const PricingSection: React.FC = () => {
   const [isAnnual, setIsAnnual] = useState(false);
 
   const plans = [
     {
-      id: "free",
-      name: "Free Starter",
+      id: 'free',
+      name: 'Free Starter',
       priceMonthly: 0,
       priceAnnual: 0,
-      description: "For individuals exploring conversational modeling and basic deliverable creation.",
-      credits: "25 credits / month",
-      projects: "Up to 3 active projects",
-      exports: "Markdown, CSV & PDF",
+      description: 'Explore conversational modeling and in-browser deliverables.',
+      credits: '25 credits / mo',
+      projects: '3 active projects',
+      exports: 'Markdown, CSV & PDF',
       features: [
-        "25 AI Generation Credits / month",
-        "Up to 3 Active Projects",
-        "Basic Markdown, CSV, and PDF exports",
-        "Standard financial & presentation templates",
-        "Full local computation engine access"
+        '25 AI generation credits monthly',
+        'In-browser deliverable studios',
+        'Local What-If scenario modeling',
       ],
-      cta: "Get Started Free",
+      cta: 'Start Free',
       popular: false,
     },
     {
-      id: "plus",
-      name: "Professional Plus",
+      id: 'plus',
+      name: 'Professional Plus',
       priceMonthly: 19,
       priceAnnual: 15,
-      description: "For founders, analysts, and operators delivering client-grade models and decks.",
-      credits: "300 credits / month",
-      projects: "Up to 15 active projects",
-      exports: "Full Office: DOCX, PPTX, XLSX, PDF",
+      description: 'Deliver native Word, PowerPoint, and Excel work to teams.',
+      credits: '300 credits / mo',
+      projects: '15 active projects',
+      exports: 'DOCX, PPTX, XLSX & PDF',
       features: [
-        "300 AI Generation Credits / month",
-        "Up to 15 Active Projects",
-        "Full Editable PPTX, DOCX & XLSX exports",
-        "Automated Spreadsheet & Financial Ingestion",
-        "Multi-scenario What-If formula levers",
-        "Priority AI generation speed"
+        '300 AI generation credits monthly',
+        'Full editable .docx, .pptx & .xlsx',
+        'CSV ingestion & anomaly profiling',
+        'Priority synthesis speed',
       ],
-      cta: "Start with Plus",
+      cta: 'Upgrade to Plus',
       popular: true,
     },
     {
-      id: "pro",
-      name: "Executive Pro",
+      id: 'pro',
+      name: 'Executive Pro',
       priceMonthly: 49,
       priceAnnual: 39,
-      description: "For leaders, partners, and consulting practices managing complex portfolio workflows.",
-      credits: "1,000 credits / month",
-      projects: "Up to 50 active projects",
-      exports: "All Formats + Raw Vector SVG",
+      description: 'Multi-project portfolio intelligence and vector architectures.',
+      credits: '1,000 credits / mo',
+      projects: '50 active projects',
+      exports: 'All Office + Vector SVG',
       features: [
-        "1,000 AI Generation Credits / month",
-        "Up to 50 Active Projects",
-        "Vector SVG Architecture Diagram exports",
-        "Cross-Tool Context Workflow chaining",
-        "Deep research reasoning with verified citations",
-        "Expanded multi-sheet model capacity"
+        '1,000 AI generation credits monthly',
+        'Vector .svg & Mermaid exports',
+        'Multi-step research & citations',
+        'Extended spreadsheet model depth',
       ],
-      cta: "Upgrade to Pro",
+      cta: 'Choose Pro',
       popular: false,
     },
     {
-      id: "premium",
-      name: "Enterprise Premium",
+      id: 'premium',
+      name: 'Enterprise Premium',
       priceMonthly: 129,
       priceAnnual: 99,
-      description: "For corporate organizations demanding custom templates, team governance, and SLAs.",
-      credits: "3,500 credits / month",
-      projects: "Unlimited projects",
-      exports: "All Formats + Full JSON API",
+      description: 'High-volume governance, custom templates, and SLAs.',
+      credits: '3,500 credits / mo',
+      projects: 'Unlimited projects',
+      exports: 'All Formats + API Access',
       features: [
-        "3,500 AI Generation Credits / month",
-        "Unlimited Projects & Custom Workspaces",
-        "White-label document & slide branding",
-        "Custom corporate templates & data schemas",
-        "Enterprise SLA & dedicated account manager",
-        "Cryptographic multi-tenant audit logs"
+        '3,500 AI generation credits monthly',
+        'Unlimited workspaces & projects',
+        'Custom templates & schemas',
+        'Isolated audit logging & SLA',
       ],
-      cta: "Contact Enterprise",
+      cta: 'Start Enterprise',
       popular: false,
-    }
+    },
   ];
 
   return (
-    <section id="pricing" className="py-20 md:py-28 border-t border-hairline-light dark:border-hairline-dark bg-canvas-warm/30 dark:bg-canvas-dark/40">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="text-center max-w-2xl mx-auto mb-12"
-        >
-          <span className="text-xs font-mono uppercase tracking-wider text-brand-clay font-semibold block mb-2">
-            Transparent Commercial Access
-          </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-ink-primary dark:text-ink-dark leading-tight">
-            Predictable plans. Strict server-side entitlements.
-          </h2>
-          <p className="mt-3.5 text-base sm:text-lg text-ink-secondary dark:text-neutral-400 font-normal leading-relaxed">
-            Start for free without a credit card. Scale seamlessly as your modeling and deliverable volume grows.
-          </p>
+    <section id="pricing" className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark bg-canvas-light-subtle/40 dark:bg-canvas-dark-subtle/40">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+        {/* Editorial Header + Toggle */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14 text-left">
+          <div className="max-w-xl">
+            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-brand-clay font-semibold block mb-3">
+              07 · Commercial Plans
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark leading-[1.06]">
+              Transparent plans,{' '}
+              <span className="font-serif italic font-normal text-ink-secondary dark:text-ink-secondary-dark">
+                enforced server-side.
+              </span>
+            </h2>
+          </div>
 
-          {/* Billing Interval Toggle with Sliding Pill */}
-          <div className="mt-8 inline-flex items-center gap-1 p-1 rounded-2xl bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-xs relative">
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong self-start md:self-auto">
             <button
               type="button"
               onClick={() => setIsAnnual(false)}
-              className={`relative px-4 py-1.5 rounded-xl text-xs font-medium transition-colors isolate ${
+              className={`relative px-4 py-1.5 rounded-full text-xs font-medium transition-colors isolate ${
                 !isAnnual
-                  ? 'text-white dark:text-neutral-950 font-semibold'
-                  : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white'
+                  ? 'text-white dark:text-ink-primary font-semibold'
+                  : 'text-ink-secondary dark:text-ink-secondary-dark'
               }`}
             >
               {!isAnnual && (
                 <motion.div
-                  layoutId="pricingIntervalActivePill"
-                  className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs z-0"
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  layoutId="pricingLedgerTogglePill"
+                  className="absolute inset-0 bg-ink-primary dark:bg-ink-dark rounded-full z-0"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
-              <span className="relative z-10">Monthly Billing</span>
+              <span className="relative z-10">Monthly</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsAnnual(true)}
-              className={`relative px-4 py-1.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 isolate ${
+              className={`relative px-4 py-1.5 rounded-full text-xs font-medium transition-colors inline-flex items-center gap-1.5 isolate ${
                 isAnnual
-                  ? 'text-white dark:text-neutral-950 font-semibold'
-                  : 'text-ink-secondary dark:text-neutral-400 hover:text-ink-primary dark:hover:text-white'
+                  ? 'text-white dark:text-ink-primary font-semibold'
+                  : 'text-ink-secondary dark:text-ink-secondary-dark'
               }`}
             >
               {isAnnual && (
                 <motion.div
-                  layoutId="pricingIntervalActivePill"
-                  className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-xl shadow-xs z-0"
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  layoutId="pricingLedgerTogglePill"
+                  className="absolute inset-0 bg-ink-primary dark:bg-ink-dark rounded-full z-0"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
-              <span className="relative z-10">Annual Billing</span>
-              <span className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-colors ${
-                isAnnual
-                  ? 'bg-emerald-500/30 text-white dark:text-emerald-900'
-                  : 'bg-emerald-500/10 text-brand-forest'
-              }`}>
-                Save 20%
+              <span className="relative z-10">Annual</span>
+              <span className="relative z-10 text-[10px] font-mono text-brand-clay font-semibold">
+                -20%
               </span>
             </button>
           </div>
-        </motion.div>
+        </div>
 
-        {/* 4 Tier Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch text-left">
+        {/* Architectural Comparative Ledger (Joined Hairline Grid — No Floating Identical Boxes) */}
+        <div className="rounded-[24px] border border-hairline-light-strong dark:border-hairline-dark-strong bg-surface-white dark:bg-surface-dark overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-hairline-light dark:divide-hairline-dark text-left">
           {plans.map((p) => {
             const price = isAnnual ? p.priceAnnual : p.priceMonthly;
             return (
-              <motion.div
+              <div
                 key={p.id}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className={`rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-colors ${
+                className={`p-6 sm:p-7 flex flex-col justify-between transition-colors ${
                   p.popular
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-spatial ring-2 ring-neutral-900 dark:ring-white'
-                    : 'bg-surface-white dark:bg-surface-dark text-ink-primary dark:text-ink-dark border border-hairline-light dark:border-hairline-dark shadow-spatial'
+                    ? 'bg-canvas-light-subtle/85 dark:bg-surface-dark-hover/90'
+                    : ''
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-base font-semibold">{p.name}</span>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="font-display text-base font-semibold text-ink-primary dark:text-ink-dark">
+                      {p.name}
+                    </h3>
                     {p.popular && (
-                      <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-brand-clay text-white">
-                        Recommended
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-brand-clay font-semibold">
+                        Popular
                       </span>
                     )}
                   </div>
 
-                  <p className={`text-xs leading-relaxed mb-4 ${p.popular ? 'text-neutral-300 dark:text-neutral-600' : 'text-ink-secondary dark:text-neutral-400'}`}>
+                  <p className="text-xs text-ink-secondary dark:text-ink-secondary-dark leading-relaxed min-h-[36px]">
                     {p.description}
                   </p>
 
-                  <div className="my-4 flex items-baseline gap-1">
+                  <div className="my-5 flex items-baseline gap-1.5">
                     <motion.span
                       key={price}
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-4xl font-semibold tracking-tight font-sans"
+                      transition={{ duration: 0.18 }}
+                      className="font-display text-4xl font-semibold tracking-tight text-ink-primary dark:text-ink-dark font-tabular"
                     >
                       ${price}
                     </motion.span>
-                    <span className={`text-xs font-mono ${p.popular ? 'text-neutral-300 dark:text-neutral-600' : 'text-ink-muted'}`}>
-                      / month
-                    </span>
+                    <span className="text-xs font-mono text-ink-muted">/ month</span>
                   </div>
 
-                  <div className={`py-2.5 border-t border-b text-[11px] font-mono space-y-1 mb-5 ${
-                    p.popular
-                      ? 'border-neutral-800 dark:border-neutral-200 text-neutral-300 dark:text-neutral-700'
-                      : 'border-hairline-light dark:border-hairline-dark text-ink-secondary dark:text-neutral-400'
-                  }`}>
-                    <div>• {p.credits}</div>
-                    <div>• {p.projects}</div>
-                    <div>• {p.exports}</div>
+                  <div className="py-3 border-t border-b border-hairline-light dark:border-hairline-dark font-mono text-[11px] space-y-1 text-ink-secondary dark:text-ink-secondary-dark mb-5">
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Allowance</span>
+                      <span className="text-ink-primary dark:text-ink-dark font-medium">{p.credits}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Projects</span>
+                      <span className="text-ink-primary dark:text-ink-dark font-medium">{p.projects}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Exports</span>
+                      <span className="text-ink-primary dark:text-ink-dark font-medium">{p.exports}</span>
+                    </div>
                   </div>
 
-                  <ul className="space-y-2 mb-6">
+                  <ul className="space-y-2 mb-8">
                     {p.features.map((feat, idx) => (
-                      <li key={idx} className="text-xs flex items-start gap-2 leading-relaxed">
-                        <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${p.popular ? 'text-white dark:text-neutral-900' : 'text-brand-forest'}`} />
-                        <span className={p.popular ? 'text-neutral-200 dark:text-neutral-800' : 'text-ink-secondary dark:text-neutral-300'}>
-                          {feat}
-                        </span>
+                      <li key={idx} className="text-xs flex items-start gap-2 text-ink-secondary dark:text-ink-secondary-dark leading-snug">
+                        <Check className="w-3.5 h-3.5 text-brand-forest shrink-0 mt-0.5" />
+                        <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
@@ -228,20 +212,19 @@ export const PricingSection: React.FC = () => {
 
                 <Link
                   href="/workspace"
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 btn-tactile ${
+                  className={`w-full py-2.5 px-4 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all btn-tactile ${
                     p.popular
-                      ? 'bg-white hover:bg-neutral-100 text-neutral-900 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:text-white shadow-xs'
-                      : 'bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:hover:bg-neutral-200 dark:text-neutral-900 shadow-xs'
+                      ? 'bg-brand-clay text-white hover:opacity-95'
+                      : 'bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary'
                   }`}
                 >
                   <span>{p.cta}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
-              </motion.div>
+              </div>
             );
           })}
         </div>
-
       </div>
     </section>
   );

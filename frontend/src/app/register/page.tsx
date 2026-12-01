@@ -58,21 +58,22 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-architectural-grain flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-block mb-4">
-          <LumineLogo size={32} />
+        <Link href="/" className="inline-block mb-5">
+          <LumineLogo size={30} />
         </Link>
-        <h1 className="text-2xl font-medium tracking-tight text-neutral-900 dark:text-white">
-          Create your account
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark">
+          Create your{' '}
+          <span className="font-serif italic font-normal text-brand-clay">workspace</span>
         </h1>
-        <p className="mt-1.5 text-xs text-neutral-500">
-          Start generating professional business deliverables for free.
+        <p className="mt-1.5 text-xs text-ink-secondary dark:text-ink-secondary-dark">
+          Start generating models, decks, and business briefs for free.
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm space-y-6">
+        <div className="p-8 rounded-[24px] bg-surface-white dark:bg-surface-dark border border-hairline-light-strong dark:border-hairline-dark-strong shadow-spatial space-y-6">
           
           {errorMsg && (
             <div className="p-3 text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-300 rounded-xl">
@@ -82,7 +83,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+              <label className="text-xs font-medium text-ink-secondary dark:text-ink-secondary-dark block mb-1.5">
                 Full Name
               </label>
               <input
@@ -91,12 +92,12 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
-                className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-canvas-light dark:bg-canvas-dark border border-hairline-light-strong dark:border-hairline-dark-strong rounded-xl text-ink-primary dark:text-ink-dark focus:outline-none focus:border-brand-clay transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+              <label className="text-xs font-medium text-ink-secondary dark:text-ink-secondary-dark block mb-1.5">
                 Work Email
               </label>
               <input
@@ -105,12 +106,12 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-canvas-light dark:bg-canvas-dark border border-hairline-light-strong dark:border-hairline-dark-strong rounded-xl text-ink-primary dark:text-ink-dark focus:outline-none focus:border-brand-clay transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300 block mb-1.5">
+              <label className="text-xs font-medium text-ink-secondary dark:text-ink-secondary-dark block mb-1.5">
                 Password
               </label>
               <input
@@ -119,14 +120,14 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white/20"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-canvas-light dark:bg-canvas-dark border border-hairline-light-strong dark:border-hairline-dark-strong rounded-xl text-ink-primary dark:text-ink-dark focus:outline-none focus:border-brand-clay transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-full bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary text-xs font-medium transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 btn-tactile"
             >
               {isLoading ? (
                 <>
@@ -142,9 +143,9 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 text-center text-xs text-neutral-500">
+          <div className="pt-4 border-t border-hairline-light dark:border-hairline-dark text-center text-xs text-ink-secondary dark:text-ink-secondary-dark">
             Already have an account?{' '}
-            <Link href="/login" className="font-medium text-neutral-900 dark:text-white hover:underline">
+            <Link href="/login" className="font-medium text-ink-primary dark:text-ink-dark hover:text-brand-clay transition-colors underline underline-offset-4">
               Sign in
             </Link>
           </div>

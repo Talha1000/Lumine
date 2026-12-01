@@ -658,10 +658,10 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-neutral-900 border-l border-neutral-200/80 dark:border-neutral-800/80 relative">
+    <div className="flex flex-col h-full bg-canvas-light/40 dark:bg-canvas-dark/40 border-l border-hairline-light dark:border-hairline-dark relative">
       
       {/* Canvas Top Bar */}
-      <div className="h-12 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
+      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-surface-white/80 dark:bg-surface-dark/80 backdrop-blur-xs shrink-0">
         
         {/* Title and Type Badge */}
         <div className="flex items-center gap-2.5 min-w-0">

@@ -1,116 +1,99 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, Lock, FileCheck, ChevronDown, ChevronUp } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus } from 'lucide-react';
 
 export const TrustFAQSection: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const faqs = [
     {
-      q: "Are generated deliverables genuine editable files or static previews?",
-      a: "Every export from Lumine is a genuine, native office deliverable: editable Microsoft PowerPoint (.pptx) decks with native vector shapes and text frames, Microsoft Word (.docx) documents with clean typography hierarchy, and Microsoft Excel (.xlsx) workbooks with working formulas. You can open and edit them in Microsoft Office, Google Workspace, or Apple iWork immediately."
+      q: 'Are generated deliverables genuine editable files or static previews?',
+      a: 'Every export from Lumine is a genuine OpenXML or vector office deliverable: editable PowerPoint (.pptx) decks with native shapes and speaker notes, Word (.docx) executive documents, PDF briefs, and Excel (.xlsx) workbooks with working structure.',
     },
     {
-      q: "How does Lumine protect proprietary business information?",
-      a: "Every workspace is sandboxed. Project documents, analytical inputs, and financial projections are strictly isolated per account. Your business data is never used to train public foundation models and is never exposed to other organizations."
+      q: 'How does Lumine isolate organizational data?',
+      a: 'Workspaces, projects, and uploaded documents are stored per user account behind authenticated JWT boundaries. Your inputs are never exposed across accounts or used to train public foundation models.',
     },
     {
-      q: "Can I use Lumine without an external AI API key?",
-      a: "Yes. Lumine includes a built-in deterministic generation engine that creates polished, high-fidelity business deliverables immediately without requiring you to configure or pay for third-party API keys."
+      q: 'Does Lumine work even without an external AI key?',
+      a: 'Yes. Lumine pairs optional frontier Gemini streaming with a built-in deterministic business synthesis engine and Pandas statistical engine so structured deliverables and exports work immediately.',
     },
     {
-      q: "Can I edit deliverables directly before downloading?",
-      a: "Yes. Every deliverable studio—whether documents, presentations, spreadsheets, or diagrams—includes an in-line editing workspace. You can refine titles, bullet points, numbers, or section bodies in your browser before exporting."
+      q: 'Can deliverables be edited directly before exporting?',
+      a: 'Yes. Both the Split Engine artifact canvas and the dedicated Document, Presentation, Spreadsheet, and Diagram studios support inline editing and version snapshots prior to download.',
     },
     {
-      q: "Are financial projections and contract drafts legally binding?",
-      a: "No. All generated deliverables carry explicit disclaimers. They are designed as executive working drafts and planning frameworks. They should be reviewed by certified legal counsel or financial advisors before formal execution."
-    }
+      q: 'Are financial projections or contract drafts legally binding?',
+      a: 'No. Outputs include explicit disclaimers and are intended as executive working drafts that should be reviewed by qualified financial or legal counsel before execution.',
+    },
   ];
 
   return (
-    <section className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-colors">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        
-        {/* Security & Reliability Pillars */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
-          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
-            <div className="w-8 h-8 rounded-lg bg-brand-clay/10 text-brand-clay flex items-center justify-center mb-4">
-              <ShieldCheck className="w-4 h-4" />
+    <section className="py-24 md:py-32 border-t border-hairline-light dark:border-hairline-dark">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+        {/* Asymmetric 2-Column Editorial Split (35% Sticky Left + 65% Hairline Accordion Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start text-left">
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-brand-clay font-semibold block">
+              08 · Questions & Standards
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-ink-primary dark:text-ink-dark leading-[1.08]">
+              Clear answers on{' '}
+              <span className="font-serif italic font-normal text-ink-secondary dark:text-ink-secondary-dark">
+                files & trust.
+              </span>
+            </h2>
+
+            <div className="pt-4 border-t border-hairline-light dark:border-hairline-dark space-y-2.5 text-xs text-ink-secondary dark:text-ink-secondary-dark">
+              <div>• Zero training on workspace artifacts</div>
+              <div>• Genuine .xlsx, .pptx, .docx, .pdf & .svg</div>
+              <div>• Multi-version history inside every project</div>
             </div>
-            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
-              Zero Model Training
-            </h3>
-            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
-              Every workspace is sandboxed. Your proprietary models, documents, and inputs are never used to train public LLMs.
-            </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
-            <div className="w-8 h-8 rounded-lg bg-brand-forest/10 text-brand-forest flex items-center justify-center mb-4">
-              <Lock className="w-4 h-4" />
-            </div>
-            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
-              Native File Integrity
-            </h3>
-            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
-              Real .xlsx with live calculation formulas, .docx with editorial typography, and 16:9 .pptx with vector shapes.
-            </p>
+          <div className="lg:col-span-8 border-t border-hairline-light dark:border-hairline-dark divide-y divide-hairline-light dark:divide-hairline-dark">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={idx} className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full py-5 text-left flex items-center justify-between gap-6 group"
+                  >
+                    <span className="text-sm sm:text-base font-medium text-ink-primary dark:text-ink-dark group-hover:text-brand-clay transition-colors">
+                      {faq.q}
+                    </span>
+                    <motion.span
+                      animate={{ rotate: isOpen ? 45 : 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="text-ink-muted shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </motion.span>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-5 pr-8 text-xs sm:text-[13px] text-ink-secondary dark:text-ink-secondary-dark leading-relaxed">
+                          {faq.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
           </div>
-
-          <div className="p-6 rounded-2xl bg-canvas-warm/50 dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-brand-clay/30 transition-all">
-            <div className="w-8 h-8 rounded-lg bg-brand-azure/10 text-brand-azure flex items-center justify-center mb-4">
-              <FileCheck className="w-4 h-4" />
-            </div>
-            <h3 className="font-semibold text-sm text-ink-primary dark:text-ink-dark">
-              Deterministic + AI Hybrid
-            </h3>
-            <p className="text-xs text-ink-muted dark:text-neutral-400 mt-2 leading-relaxed">
-              Instant generation with zero required third-party API configurations, backed by optional deep reasoning models.
-            </p>
-          </div>
-        </div>
-
-        {/* FAQ Header */}
-        <div className="text-center max-w-xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-hairline-light dark:border-hairline-dark bg-canvas-warm dark:bg-canvas-dark text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-4">
-            Questions & Standards
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-ink-primary dark:text-ink-dark">
-            Frequently asked questions
-          </h2>
-        </div>
-
-        {/* FAQ Accordion */}
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={idx}
-                className="border border-hairline-light dark:border-hairline-dark rounded-xl bg-canvas-warm/40 dark:bg-canvas-dark overflow-hidden transition-all"
-              >
-                <button
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full p-5 text-start flex items-center justify-between text-sm font-medium text-ink-primary dark:text-ink-dark hover:text-brand-clay transition-colors"
-                >
-                  <span>{faq.q}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-ink-muted shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
-                  )}
-                </button>
-
-                {isOpen && (
-                  <div className="px-5 pb-5 text-xs text-ink-secondary dark:text-neutral-400 leading-relaxed font-normal border-t border-hairline-light dark:border-hairline-dark pt-3">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
         </div>
       </div>
     </section>

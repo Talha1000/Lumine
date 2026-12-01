@@ -90,7 +90,7 @@ function WorkspaceContent() {
   };
 
   return (
-    <div className="h-screen bg-canvas-warm/20 dark:bg-canvas-dark text-ink-primary dark:text-ink-dark flex font-sans transition-colors overflow-hidden">
+    <div className="h-screen bg-canvas-light dark:bg-canvas-dark text-ink-primary dark:text-ink-dark flex font-sans transition-colors overflow-hidden">
       
       {/* Sleek Workspace Navigation Sidebar */}
       <WorkspaceSidebar

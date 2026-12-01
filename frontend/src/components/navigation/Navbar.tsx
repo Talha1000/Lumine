@@ -6,17 +6,24 @@ import { usePathname } from 'next/navigation';
 import { LumineLogo } from '../brand/LumineLogo';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, Laptop, Menu, X, ArrowRight } from 'lucide-react';
+import { Sun, Moon, Laptop, Menu, X, ArrowUpRight } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const pathname = usePathname();
 
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const themeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -31,130 +38,112 @@ export const Navbar: React.FC = () => {
   const isWorkspace = pathname?.startsWith('/workspace');
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-neutral-200/60 dark:border-neutral-800/60 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-md transition-colors">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header
+      className={`sticky top-0 z-50 w-full transition-all duration-200 ${
+        scrolled
+          ? 'bg-canvas-light/95 dark:bg-canvas-dark/95 backdrop-blur-md border-b border-hairline-light dark:border-hairline-dark shadow-subtle'
+          : 'bg-canvas-light/85 dark:bg-canvas-dark/85 backdrop-blur-xs border-b border-transparent'
+      }`}
+    >
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90">
-          <LumineLogo size={28} />
+        <Link href="/" className="flex items-center transition-opacity hover:opacity-80 shrink-0">
+          <LumineLogo size={26} />
         </Link>
 
-        {/* Navigation Links - Spatial & Editorial */}
-        <nav className="hidden md:flex items-center gap-7 text-xs font-medium tracking-tight">
+        {/* Centered Editorial Nav */}
+        <nav className="hidden md:flex items-center gap-5 lg:gap-8 text-[13px] font-medium tracking-tight text-ink-secondary dark:text-ink-secondary-dark">
+          <Link
+            href="/#workspace"
+            className="hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
+          >
+            Workspace
+          </Link>
           <Link
             href="/#deliverables"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
+            className="hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
           >
             Deliverables
           </Link>
           <Link
             href="/#industries"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
+            className="hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
           >
             Industries
           </Link>
           <Link
-            href="/#templates"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
-          >
-            Templates
-          </Link>
-          <Link
             href="/#pricing"
-            className="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
+            className="hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
           >
             Pricing
           </Link>
-          <Link
-            href="/workspace"
-            className={`transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
-              isWorkspace
-                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 border-transparent shadow-xs'
-                : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
-            }`}
-          >
-            <span>Workspace</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          </Link>
         </nav>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-3">
+        {/* Right Controls */}
+        <div className="flex items-center gap-2.5">
           {/* Theme Selector */}
           <div className="relative" ref={themeRef}>
             <button
               onClick={() => setThemeMenuOpen(!themeMenuOpen)}
-              className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
-              title="Toggle theme"
-              aria-label="Toggle theme"
+              className="p-2 rounded-full text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark hover:bg-canvas-light-subtle dark:hover:bg-surface-dark transition-colors"
+              title="Switch appearance"
+              aria-label="Switch appearance"
             >
               {resolvedTheme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
 
             {themeMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-32 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 z-50 text-xs">
-                <button
-                  onClick={() => { setTheme('light'); setThemeMenuOpen(false); }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                    theme === 'light' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
-                  }`}
-                >
-                  <Sun className="w-3.5 h-3.5" />
-                  <span>Light</span>
-                </button>
-                <button
-                  onClick={() => { setTheme('dark'); setThemeMenuOpen(false); }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                    theme === 'dark' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
-                  }`}
-                >
-                  <Moon className="w-3.5 h-3.5" />
-                  <span>Dark</span>
-                </button>
-                <button
-                  onClick={() => { setTheme('system'); setThemeMenuOpen(false); }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 transition-colors ${
-                    theme === 'system' ? 'font-medium text-neutral-950 dark:text-white bg-neutral-100 dark:bg-neutral-800' : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
-                  }`}
-                >
-                  <Laptop className="w-3.5 h-3.5" />
-                  <span>System</span>
-                </button>
+              <div className="absolute right-0 mt-2 w-36 bg-surface-white dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark rounded-xl shadow-floating py-1 z-50 text-xs">
+                {[
+                  { id: 'light', label: 'Light', Icon: Sun },
+                  { id: 'dark', label: 'Dark', Icon: Moon },
+                  { id: 'system', label: 'System', Icon: Laptop },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setTheme(id as 'light' | 'dark' | 'system');
+                      setThemeMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 transition-colors ${
+                      theme === id
+                        ? 'font-medium text-ink-primary dark:text-ink-dark bg-canvas-light-subtle dark:bg-surface-dark-hover'
+                        : 'text-ink-secondary dark:text-ink-secondary-dark hover:bg-canvas-light-subtle/60 dark:hover:bg-surface-dark-hover/60'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* User / Sign In Button */}
-          {user ? (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/workspace"
-                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity"
-              >
-                Go to Workspace
-              </Link>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="px-3 py-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/workspace"
-                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity flex items-center gap-1"
-              >
-                <span>Open Workspace</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
+          {!user && (
+            <Link
+              href="/login"
+              className="hidden sm:inline-flex px-3 py-1.5 text-[13px] font-medium text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark transition-colors"
+            >
+              Sign in
+            </Link>
           )}
 
-          {/* Mobile Menu Button */}
+          <Link
+            href="/workspace"
+            className={`px-4 py-2 text-[13px] font-medium rounded-full transition-all flex items-center gap-1.5 btn-tactile ${
+              isWorkspace
+                ? 'bg-brand-clay text-white'
+                : 'bg-ink-primary text-white dark:bg-ink-dark dark:text-ink-primary'
+            }`}
+          >
+            <span>{user ? 'Open Workspace' : 'Try Workspace'}</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+
+          {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white md:hidden"
+            className="p-2 rounded-lg text-ink-secondary dark:text-ink-secondary-dark hover:text-ink-primary dark:hover:text-ink-dark md:hidden"
             aria-label="Open navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -162,44 +151,33 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 py-4 space-y-3">
-          <Link
-            href="/#deliverables"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
-          >
-            Deliverables
-          </Link>
-          <Link
-            href="/#industries"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
-          >
-            Industries
-          </Link>
-          <Link
-            href="/#templates"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
-          >
-            Templates
-          </Link>
-          <Link
-            href="/#pricing"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 py-1"
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/workspace"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-semibold text-brand-clay dark:text-brand-ochre py-1"
-          >
-            Open Workspace
-          </Link>
+        <div className="md:hidden border-t border-hairline-light dark:border-hairline-dark bg-canvas-light dark:bg-canvas-dark px-5 py-5 space-y-3">
+          {[
+            { href: '/#workspace', label: 'Workspace' },
+            { href: '/#deliverables', label: 'Deliverables' },
+            { href: '/#industries', label: 'Industries' },
+            { href: '/#pricing', label: 'Pricing' },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-ink-primary dark:text-ink-dark py-1.5"
+            >
+              {item.label}
+            </Link>
+          ))}
+          {!user && (
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-ink-secondary dark:text-ink-secondary-dark py-1.5"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       )}
     </header>

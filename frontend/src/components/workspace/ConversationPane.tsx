@@ -484,13 +484,13 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-neutral-900 border-r border-neutral-200/80 dark:border-neutral-800/80">
+    <div className="flex flex-col h-full bg-surface-white dark:bg-surface-dark border-r border-hairline-light dark:border-hairline-dark">
       
       {/* Conversation Header */}
-      <div className="h-12 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
+      <div className="h-12 px-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between bg-canvas-light/60 dark:bg-canvas-dark/60 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-          <span className="text-xs font-semibold tracking-wide text-neutral-800 dark:text-neutral-200 uppercase truncate">
+          <div className="w-2 h-2 rounded-full bg-brand-forest animate-pulse shrink-0" />
+          <span className="text-[11px] font-mono font-semibold tracking-wider text-ink-primary dark:text-ink-dark uppercase truncate">
             Intelligence Console
           </span>
           {industryName && (
@@ -499,7 +499,7 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
             </span>
           )}
           {conversationId && (
-            <span className="text-[10px] text-neutral-400 font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 shrink-0">
+            <span className="text-[10px] text-ink-muted font-mono px-1.5 py-0.5 rounded bg-canvas-light-subtle dark:bg-canvas-dark shrink-0">
               {conversationId.slice(0, 8)}
             </span>
           )}
