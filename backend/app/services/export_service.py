@@ -202,14 +202,14 @@ def generate_xlsx_file(title: str, sheets_data: List[Dict[str, Any]]) -> str:
     )
 
     for sheet_info in sheets_data:
-        s_name = sheet_info.get("sheet_name", "Sheet")[:31]
+        s_name = (sheet_info.get("sheet_name") or sheet_info.get("name") or "Sheet")[:31]
         ws = wb.create_sheet(title=s_name)
 
         # Title Block
         ws.cell(row=1, column=1, value=title).font = Font(name="Calibri", size=14, bold=True, color="111827")
         ws.cell(row=2, column=1, value=f"Scenario: {s_name} | Generated via Lumine Intelligence").font = Font(name="Calibri", size=9, italic=True, color="6B7280")
 
-        headers = sheet_info.get("headers", [])
+        headers = sheet_info.get("headers") or sheet_info.get("columns") or []
         rows = sheet_info.get("rows", [])
 
         # Write Headers at Row 4

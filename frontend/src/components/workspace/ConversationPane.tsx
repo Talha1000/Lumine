@@ -51,6 +51,9 @@ export interface ChatMessage {
 interface ConversationPaneProps {
   conversationId: string | null;
   projectId?: string | null;
+  industryName?: string;
+  pendingPrompt?: string | null;
+  onPendingPromptConsumed?: () => void;
   onConversationCreated?: (id: string) => void;
   onArtifactCreated?: (artifact: any) => void;
   onSelectArtifact?: (artifactId: string) => void;
@@ -156,6 +159,9 @@ const renderFormattedMessage = (content: string) => {
 export const ConversationPane: React.FC<ConversationPaneProps> = ({
   conversationId,
   projectId,
+  industryName,
+  pendingPrompt,
+  onPendingPromptConsumed,
   onConversationCreated,
   onArtifactCreated,
   onSelectArtifact,
@@ -222,6 +228,16 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
     }
   }, [inputValue]);
+
+  // Execute external pendingPrompt launched from URL, Templates, or Spatial Canvas
+  useEffect(() => {
+    if (pendingPrompt && pendingPrompt.trim() && !isStreaming) {
+      const promptToRun = pendingPrompt.trim();
+      onPendingPromptConsumed?.();
+      executeSend(promptToRun);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPrompt]);
 
   const handleStopGeneration = () => {
     if (abortControllerRef.current) {
@@ -471,14 +487,19 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
     <div className="flex flex-col h-full bg-white dark:bg-neutral-900 border-r border-neutral-200/80 dark:border-neutral-800/80">
       
       {/* Conversation Header */}
-      <div className="h-13 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-semibold tracking-wide text-neutral-800 dark:text-neutral-200 uppercase">
+      <div className="h-12 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span className="text-xs font-semibold tracking-wide text-neutral-800 dark:text-neutral-200 uppercase truncate">
             Intelligence Console
           </span>
+          {industryName && (
+            <span className="hidden lg:inline-block text-[10px] text-brand-clay font-medium px-2 py-0.5 rounded-full bg-brand-clay/10 truncate max-w-[140px]">
+              {industryName}
+            </span>
+          )}
           {conversationId && (
-            <span className="text-[10px] text-neutral-400 font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">
+            <span className="text-[10px] text-neutral-400 font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 shrink-0">
               {conversationId.slice(0, 8)}
             </span>
           )}
@@ -507,8 +528,8 @@ export const ConversationPane: React.FC<ConversationPaneProps> = ({
 
       {/* Conversation History Modal */}
       {showHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+          <div className="w-full max-w-md bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
             <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-neutral-500" />

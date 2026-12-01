@@ -69,6 +69,15 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
     return `$${Math.round(val / 1000)}k`;
   };
 
+  const triggerFileDownload = (url: string, filename: string) => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   const handleExportModel = async (format: 'xlsx' | 'pptx' | 'docx') => {
     setIsExporting(format);
     setExportNotice(null);
@@ -79,7 +88,7 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
           sheets: [
             {
               sheet_name: "ARR Projections",
-              columns: ["Metric", "Year 1", "Year 2", "Year 3", "Formula Expression"],
+              headers: ["Metric", "Year 1", "Year 2", "Year 3", "Formula Expression"],
               rows: [
                 ["Sales Rep Capacity", salesReps, Math.round(salesReps * 1.6), Math.round(salesReps * 2.4), "Reps * Ramp_Multiplier"],
                 ["Average Quota ($)", quotaPerRep, Math.round(quotaPerRep * 1.05), Math.round(quotaPerRep * 1.1), "Base_Quota * Inflation"],
@@ -91,23 +100,18 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
             }
           ]
         };
-        const blob = await api.downloadBlob('/api/v1/tools/spreadsheet', payload);
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Lumine_Scenario_Model_${salesReps}Reps.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        a.remove();
+        const data = await api.post<{ download_url: string; file_name: string }>('/api/v1/export/xlsx', payload);
+        triggerFileDownload(data.download_url, data.file_name);
         setExportNotice("Exported genuine Excel (.xlsx) workbook with live formulas!");
       } else if (format === 'pptx') {
         const payload = {
-          title: `Executive Board Deck: ${formatCurrency(calculations.netArrY1)} ARR Expansion`,
-          subtitle: `Commercial Scaling Scenario (${salesReps} Quota Reps)`,
+          topic: `Executive Board Deck: ${formatCurrency(calculations.netArrY1)} ARR Expansion`,
+          deck_type: "board_meeting",
           slides: [
             {
+              slide_number: 1,
               title: "Executive Trajectory Summary",
+              subtitle: `Commercial Scaling Scenario (${salesReps} Quota Reps)`,
               bullet_points: [
                 `Projected Year 1 Net ARR of ${formatCurrency(calculations.netArrY1)} across ${salesReps} direct sales reps.`,
                 `Net retention sustained above 124% with capped churn at ${churnRate}%.`,
@@ -116,7 +120,9 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
               ]
             },
             {
+              slide_number: 2,
               title: "Unit Economics & Quota Productivity",
+              subtitle: `Industry Context: ${industryId.replace(/_/g, ' ').toUpperCase()}`,
               bullet_points: [
                 `Annual quota per rep modeled at ${formatCurrency(quotaPerRep)} with a sub-12mo CAC payback (${calculations.cacPaybackMonths} months).`,
                 `Enterprise multi-product tier multiplier driving ${((tierMultiplier - 1) * 100).toFixed(0)}% ACV expansion.`,
@@ -125,20 +131,13 @@ export const SpatialCanvasView: React.FC<SpatialCanvasViewProps> = ({
             }
           ]
         };
-        const blob = await api.downloadBlob('/api/v1/tools/presentation', payload);
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Lumine_Board_Deck_${salesReps}Reps.pptx`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        a.remove();
+        const data = await api.post<{ download_url: string; file_name: string }>('/api/v1/export/pptx', payload);
+        triggerFileDownload(data.download_url, data.file_name);
         setExportNotice("Exported widescreen presentation (.pptx) successfully!");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Export failed:', err);
-      setExportNotice("Export generation failed. Please try again.");
+      setExportNotice(err?.message || "Export generation failed. Please try again.");
     } finally {
       setIsExporting(null);
     }

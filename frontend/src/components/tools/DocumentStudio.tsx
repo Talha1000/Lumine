@@ -38,9 +38,11 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
   const [isExportingDocx, setIsExportingDocx] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<DocumentData>('/api/v1/ai/generate/document', {
         project_id: projectId,
@@ -50,8 +52,9 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
         target_language: 'en',
       });
       setResult(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to generate document.');
     } finally {
       setIsLoading(false);
     }
@@ -69,6 +72,7 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
   const handleExportDocx = async () => {
     if (!result) return;
     setIsExportingDocx(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<any>('/api/v1/export/docx', {
         project_id: projectId,
@@ -77,8 +81,9 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
         disclaimer: result.assumptions_and_disclaimers,
       });
       triggerDownload(data.download_url, data.file_name);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to export Word (.docx) file.');
     } finally {
       setIsExportingDocx(false);
     }
@@ -87,15 +92,18 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
   const handleExportPdf = async () => {
     if (!result) return;
     setIsExportingPdf(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<any>('/api/v1/export/pdf', {
         project_id: projectId,
         title: result.title,
-        markdown_content: result.markdown_content,
+        sections: result.sections,
+        disclaimer: result.assumptions_and_disclaimers,
       });
       triggerDownload(data.download_url, data.file_name);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to export PDF file.');
     } finally {
       setIsExportingPdf(false);
     }
@@ -185,6 +193,13 @@ export const DocumentStudio: React.FC<{ projectId?: string }> = ({ projectId }) 
             )}
           </button>
         </div>
+
+        {errorMsg && (
+          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
       </div>
 
       {/* Rendered Live Document Canvas */}

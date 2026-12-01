@@ -43,9 +43,11 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
   const [isExportingPptx, setIsExportingPptx] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [slideTheme, setSlideTheme] = useState<'dark' | 'light'>('dark');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<DeckData>('/api/v1/ai/generate/presentation', {
         project_id: projectId,
@@ -56,8 +58,9 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
       });
       setResult(data);
       setActiveSlideIndex(0);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to generate presentation deck.');
     } finally {
       setIsLoading(false);
     }
@@ -75,16 +78,18 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
   const handleExportPptx = async () => {
     if (!result) return;
     setIsExportingPptx(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<any>('/api/v1/export/pptx', {
         project_id: projectId,
-        title: result.topic,
+        topic: result.topic,
         slides: result.slides,
-        theme: slideTheme,
+        deck_type: result.deck_type || deckType,
       });
       triggerDownload(data.download_url, data.file_name);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to export PowerPoint (.pptx) file.');
     } finally {
       setIsExportingPptx(false);
     }
@@ -183,6 +188,12 @@ export const PresentationStudio: React.FC<{ projectId?: string }> = ({ projectId
             )}
           </button>
         </div>
+
+        {errorMsg && (
+          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-700 dark:text-rose-300">
+            {errorMsg}
+          </div>
+        )}
       </div>
 
       {/* Rendered Live Slide Deck Stage */}

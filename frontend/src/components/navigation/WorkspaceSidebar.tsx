@@ -29,20 +29,26 @@ interface WorkspaceSidebarProps {
   activeTab: WorkspaceTabId;
   onSelectTab: (tab: WorkspaceTabId) => void;
   creditsRemaining: number;
+  monthlyCredits?: number;
   planName: string;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   activeProjectName?: string | null;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   activeTab,
   onSelectTab,
   creditsRemaining,
+  monthlyCredits = 25,
   planName,
   isCollapsed,
   onToggleCollapse,
   activeProjectName,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const mainNav: NavItem[] = [
     { id: 'launcher', label: 'AI Workspace', icon: <Sparkles className="w-4 h-4" /> },
@@ -59,11 +65,20 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   ];
 
   return (
-    <motion.aside
-      animate={{ width: isCollapsed ? 68 : 240 }}
-      transition={{ type: "spring", stiffness: 350, damping: 30 }}
-      className="relative flex flex-col justify-between border-r border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-colors z-30 shrink-0 select-none"
-    >
+    <>
+      {isMobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 sm:hidden"
+        />
+      )}
+      <aside
+        className={`flex flex-col justify-between border-r border-hairline-light dark:border-hairline-dark bg-surface-white dark:bg-surface-dark transition-all duration-200 shrink-0 select-none ${
+          isMobileOpen
+            ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-2xl sm:static sm:z-30'
+            : 'hidden sm:flex relative z-30'
+        } ${isCollapsed ? 'sm:w-[68px]' : 'sm:w-[240px]'}`}
+      >
       {/* Top Header & Brand */}
       <div>
         <div className="h-14 flex items-center justify-between px-3.5 border-b border-hairline-light dark:border-hairline-dark">
@@ -169,26 +184,27 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         {!isCollapsed ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-ink-muted">Monthly Credits</span>
+              <span className="text-ink-muted truncate">{planName} Credits</span>
               <span className="font-semibold text-ink-primary dark:text-ink-dark font-mono">
-                {creditsRemaining} / 25
+                {creditsRemaining} / {monthlyCredits}
               </span>
             </div>
             <div className="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
               <motion.div
                 className="bg-brand-clay dark:bg-brand-ochre h-full rounded-full"
                 initial={{ width: 0 }}
-                animate={{ width: `${Math.min(100, (creditsRemaining / 25) * 100)}%` }}
+                animate={{ width: `${Math.min(100, (creditsRemaining / Math.max(1, monthlyCredits)) * 100)}%` }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
               />
             </div>
           </div>
         ) : (
-          <div className="flex justify-center" title={`${creditsRemaining} credits remaining`}>
+          <div className="flex justify-center" title={`${creditsRemaining} / ${monthlyCredits} credits remaining`}>
             <span className="w-2 h-2 rounded-full bg-brand-forest animate-pulse" />
           </div>
         )}
       </div>
-    </motion.aside>
+    </aside>
+    </>
   );
 };

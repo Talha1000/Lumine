@@ -50,17 +50,26 @@ function WorkspaceContent() {
   // Template Modal State
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
 
+  // Pending Prompt passed from URL (?prompt=...), Spatial Canvas, or Template Launcher
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+
   // Active Conversational Workspace State
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [activeArtifact, setActiveArtifact] = useState<ArtifactData | null>(null);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
   const [isCanvasVisible, setIsCanvasVisible] = useState(true);
 
-  // Check URL query parameters for tab
+  // Check URL query parameters for tab and prompt
   useEffect(() => {
     const tabParam = searchParams.get('tab') as WorkspaceTabId;
     if (tabParam && TAB_TITLES[tabParam]) {
       setActiveTab(tabParam);
+    }
+    const promptParam = searchParams.get('prompt');
+    if (promptParam && promptParam.trim()) {
+      setActiveTab('launcher');
+      setViewMode('split');
+      setPendingPrompt(promptParam.trim());
     }
   }, [searchParams]);
 
@@ -75,12 +84,9 @@ function WorkspaceContent() {
   };
 
   const handleLaunchTemplate = (template: WorkflowTemplate) => {
-    if (template.targetStudio !== 'launcher') {
-      setActiveTab(template.targetStudio as WorkspaceTabId);
-    } else {
-      setActiveTab('launcher');
-      setViewMode('canvas');
-    }
+    setActiveTab('launcher');
+    setViewMode('split');
+    setPendingPrompt(template.defaultPrompt);
   };
 
   return (
@@ -94,10 +100,13 @@ function WorkspaceContent() {
           setIsMobileSidebarOpen(false);
         }}
         creditsRemaining={subscription?.credits_remaining ?? 25}
+        monthlyCredits={subscription?.plan?.monthly_credits ?? 25}
         planName={subscription?.plan?.name ?? 'Starter'}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         activeProjectName={selectedProjectName}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
       {/* Main Workspace Stage */}
@@ -121,8 +130,8 @@ function WorkspaceContent() {
               industryId={selectedIndustry.id}
               onOpenStudio={(tab) => setActiveTab(tab as WorkspaceTabId)}
               onSendToConversation={(prompt) => {
+                setPendingPrompt(prompt);
                 setViewMode('split');
-                // user switches to split view to chat
               }}
             />
           ) : (
@@ -139,6 +148,9 @@ function WorkspaceContent() {
                 <ConversationPane
                   conversationId={conversationId}
                   projectId={selectedProjectId}
+                  industryName={selectedIndustry.shortName}
+                  pendingPrompt={pendingPrompt}
+                  onPendingPromptConsumed={() => setPendingPrompt(null)}
                   onConversationCreated={(id) => setConversationId(id)}
                   onArtifactCreated={(art) => {
                     setActiveArtifact(art);

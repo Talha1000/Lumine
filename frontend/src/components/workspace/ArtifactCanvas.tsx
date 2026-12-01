@@ -242,13 +242,18 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
           deck_type: 'pitch_deck'
         };
       } else if (format === 'xlsx') {
-        const sheets = currentArtifact.structured_content?.sheets || [
+        const rawSheets = currentArtifact.structured_content?.sheets || [
           {
-            name: 'Data',
-            columns: ['Metric', 'Value'],
-            rows: [['Generated', new Date().toISOString()]]
+            sheet_name: 'Data',
+            headers: currentArtifact.structured_content?.headers || currentArtifact.structured_content?.columns || ['Metric', 'Value'],
+            rows: currentArtifact.structured_content?.rows || [['Generated', new Date().toISOString()]]
           }
         ];
+        const sheets = rawSheets.map((s: any, i: number) => ({
+          sheet_name: s.sheet_name || s.name || `Sheet ${i + 1}`,
+          headers: s.headers || s.columns || [],
+          rows: s.rows || []
+        }));
         body = {
           title: currentArtifact.title,
           sheets
@@ -656,7 +661,7 @@ export const ArtifactCanvas: React.FC<ArtifactCanvasProps> = ({
     <div className="flex flex-col h-full bg-white dark:bg-neutral-900 border-l border-neutral-200/80 dark:border-neutral-800/80 relative">
       
       {/* Canvas Top Bar */}
-      <div className="h-13 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
+      <div className="h-12 px-4 border-b border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
         
         {/* Title and Type Badge */}
         <div className="flex items-center gap-2.5 min-w-0">

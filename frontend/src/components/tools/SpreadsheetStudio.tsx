@@ -45,9 +45,11 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
   const [volumeMult, setVolumeMult] = useState<number>(1.0);
   const [marginMult, setMarginMult] = useState<number>(1.0);
   const [selectedRowName, setSelectedRowName] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<SpreadsheetData>('/api/v1/ai/generate/spreadsheet', {
         project_id: projectId,
@@ -60,8 +62,9 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
       setActiveSheetIndex(0);
       setVolumeMult(1.0);
       setMarginMult(1.0);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to compute financial model.');
     } finally {
       setIsLoading(false);
     }
@@ -79,6 +82,7 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
   const handleExportXlsx = async () => {
     if (!result) return;
     setIsExportingXlsx(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<any>('/api/v1/export/xlsx', {
         project_id: projectId,
@@ -87,8 +91,9 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
         narrative: result.analysis_narrative,
       });
       triggerDownload(data.download_url, data.file_name);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to export Excel (.xlsx) workbook.');
     } finally {
       setIsExportingXlsx(false);
     }
@@ -226,6 +231,12 @@ export const SpreadsheetStudio: React.FC<{ projectId?: string }> = ({ projectId 
             )}
           </button>
         </div>
+
+        {errorMsg && (
+          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-700 dark:text-rose-300">
+            {errorMsg}
+          </div>
+        )}
       </div>
 
       {/* Rendered Live Spreadsheet */}

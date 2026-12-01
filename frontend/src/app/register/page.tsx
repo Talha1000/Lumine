@@ -26,7 +26,7 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name,
+          full_name: name,
           email,
           password,
           preferred_language: 'en',

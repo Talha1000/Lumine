@@ -28,6 +28,7 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
   const [question, setQuestion] = useState('Extract summary metrics, regional growth rates, outliers, and margin expansion recommendations.');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalysisData | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,6 +46,7 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
 
   const handleAnalyze = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await api.post<AnalysisData>('/api/v1/ai/analyze/spreadsheet', {
         csv_raw_text: csvText,
@@ -52,8 +54,9 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
         target_language: 'en',
       });
       setResult(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || 'Failed to analyze spreadsheet data.');
     } finally {
       setIsLoading(false);
     }
@@ -120,6 +123,13 @@ TX-1005,2026-01-18,North America,Consulting Package,1,15000,15000,Enterprise`
             <span>{isLoading ? "Analyzing Data Vectors..." : "Execute Data Analysis"}</span>
           </button>
         </div>
+
+        {errorMsg && (
+          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
       </div>
 
       {/* Rendered Insights Surface */}
