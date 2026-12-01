@@ -116,7 +116,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               />
             )}
             <Columns className="w-3.5 h-3.5" />
-            <span>Split Engine</span>
+            <span>Assistant</span>
           </button>
 
           <button
@@ -126,7 +126,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 ? 'text-brand-clay dark:text-brand-ochre font-semibold'
                 : 'text-ink-muted hover:text-ink-primary dark:hover:text-ink-dark'
             }`}
-            title="Spatial Canvas View: Interconnected Objectives, Assumptions & Models"
+            title="Spatial Work Board: Notes, Files, Tasks & Deliverables"
           >
             {viewMode === 'canvas' && (
               <motion.div
@@ -136,7 +136,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               />
             )}
             <Layers className="w-3.5 h-3.5 text-brand-clay" />
-            <span>Spatial Canvas</span>
+            <span>Work Board</span>
           </button>
         </div>
       )}

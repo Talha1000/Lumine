@@ -6,6 +6,8 @@ from app.models.conversation import Conversation, Message
 from app.models.artifact import Artifact, ArtifactVersion
 from app.models.task import AITask
 from app.models.subscription import SubscriptionPlan, UserSubscription, UsageRecord
+from app.models.telemetry import TelemetryEvent
+from app.models.knowledge import KnowledgeFile, KnowledgeChunk, UserMemory, AuditLog
 
 __all__ = [
     "User",
@@ -21,4 +23,9 @@ __all__ = [
     "SubscriptionPlan",
     "UserSubscription",
     "UsageRecord",
+    "TelemetryEvent",
+    "KnowledgeFile",
+    "KnowledgeChunk",
+    "UserMemory",
+    "AuditLog",
 ]

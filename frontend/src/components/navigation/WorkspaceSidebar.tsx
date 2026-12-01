@@ -14,10 +14,11 @@ import {
   FolderKanban,
   CreditCard,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Brain
 } from 'lucide-react';
 
-export type WorkspaceTabId = 'launcher' | 'docs' | 'decks' | 'sheets' | 'diagrams' | 'analyzer' | 'tools' | 'projects' | 'billing';
+export type WorkspaceTabId = 'launcher' | 'docs' | 'decks' | 'sheets' | 'diagrams' | 'analyzer' | 'tools' | 'projects' | 'memory' | 'billing';
 
 interface NavItem {
   id: WorkspaceTabId;
@@ -51,7 +52,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   onCloseMobile,
 }) => {
   const mainNav: NavItem[] = [
-    { id: 'launcher', label: 'AI Workspace', icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'launcher', label: 'AI Assistant', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'docs', label: 'Documents', icon: <FileText className="w-4 h-4" /> },
     { id: 'decks', label: 'Presentations', icon: <Presentation className="w-4 h-4" /> },
     { id: 'sheets', label: 'Financial Models', icon: <Table className="w-4 h-4" /> },
@@ -60,7 +61,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   ];
 
   const secondaryNav: NavItem[] = [
-    { id: 'projects', label: 'Projects & Files', icon: <FolderKanban className="w-4 h-4" /> },
+    { id: 'memory', label: 'Memory & Files', icon: <Brain className="w-4 h-4" /> },
+    { id: 'projects', label: 'Projects', icon: <FolderKanban className="w-4 h-4" /> },
     { id: 'billing', label: 'Plan & Usage', icon: <CreditCard className="w-4 h-4" /> },
   ];
 

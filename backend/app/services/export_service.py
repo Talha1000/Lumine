@@ -331,3 +331,31 @@ def generate_pdf_file(title: str, sections: List[Dict[str, Any]], disclaimer: st
 
     doc.build(story)
     return filename
+
+
+def validate_exported_file(filename: str, fmt: str) -> Dict[str, Any]:
+    """Opens and validates generated Office/PDF deliverable integrity post-creation."""
+    from pypdf import PdfReader
+
+    filepath = os.path.join(settings.EXPORT_DIR, os.path.basename(filename))
+    if not os.path.exists(filepath):
+        raise ValueError(f"Generated file missing at {filepath}")
+    size = os.path.getsize(filepath)
+    if size <= 100:
+        raise ValueError(f"Generated {fmt} file is suspiciously small ({size} bytes)")
+
+    ext = fmt.lower()
+    if ext == "docx":
+        d = DocxDocument(filepath)
+        return {"valid": True, "size": size, "paragraphs": len(d.paragraphs)}
+    if ext == "pptx":
+        p = Presentation(filepath)
+        return {"valid": True, "size": size, "slides": len(p.slides)}
+    if ext == "xlsx":
+        wb = openpyxl.load_workbook(filepath, read_only=True)
+        return {"valid": True, "size": size, "sheets": len(wb.sheetnames)}
+    if ext == "pdf":
+        reader = PdfReader(filepath)
+        return {"valid": True, "size": size, "pages": len(reader.pages)}
+    return {"valid": True, "size": size}
+
