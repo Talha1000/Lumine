@@ -160,11 +160,11 @@ class ToolRegistry:
         ]
 
     @staticmethod
-    def calculate_metrics(expression: str) -> ToolResult:
+    def calculate_metrics(expression: str, tool_name: str = "calculate_metrics") -> ToolResult:
         res = safe_eval_math(expression)
         if res.get("success"):
-            return ToolResult("calculate_metrics", True, {"expression": expression, "result": res["result"]})
-        return ToolResult("calculate_metrics", False, None, res.get("error", "Calculation error"))
+            return ToolResult(tool_name, True, {"expression": expression, "result": res["result"]})
+        return ToolResult(tool_name, False, None, res.get("error", "Calculation error"))
 
     @staticmethod
     def analyze_dataset(csv_data: str) -> ToolResult:
@@ -216,7 +216,7 @@ class ToolRegistry:
         staged_files: Optional[Dict[str, str]] = None,
     ) -> ToolResult:
         if name in {"calculate_math", "calculate_metrics"}:
-            return self.calculate_metrics(str(arguments.get("expression", "")))
+            return self.calculate_metrics(str(arguments.get("expression", "")), tool_name=name)
 
         if name == "web_search":
             res = await search_web(
@@ -230,8 +230,16 @@ class ToolRegistry:
             return ToolResult("fetch_webpage", res.get("success", False), res, res.get("error"))
 
         if name == "run_python":
+            code_str = str(arguments.get("code", "")).strip()
+            if not code_str:
+                return ToolResult(
+                    "run_python",
+                    False,
+                    None,
+                    "Empty Python code provided. Supply complete executable Python 3 statements in the `code` argument.",
+                )
             res = execute_python_sandbox(
-                code=str(arguments.get("code", "")),
+                code=code_str,
                 input_files=staged_files,
             )
             return ToolResult("run_python", res.success, res.to_dict(), res.blocked_reason or (res.stderr if not res.success else None))

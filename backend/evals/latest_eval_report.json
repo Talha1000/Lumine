@@ -1,9 +1,9 @@
 {
   "summary": {
     "total_cases": 9,
-    "passed": 8,
+    "passed": 9,
     "failed": 0,
-    "blocked_no_credential": 1,
+    "blocked_no_credential": 0,
     "deterministic_pass_rate": 1.0
   },
   "results": [
@@ -15,7 +15,7 @@
       "actual": "7/7 matched",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 0.57,
+      "latency_ms": 0.56,
       "model": "deterministic"
     },
     {
@@ -37,7 +37,7 @@
       "actual": "55",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 1076.07,
+      "latency_ms": 1105.22,
       "model": "deterministic"
     },
     {
@@ -48,7 +48,7 @@
       "actual": "Module 'socket' is blocked in the execution sandbox.",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 0.23,
+      "latency_ms": 0.24,
       "model": "deterministic"
     },
     {
@@ -59,7 +59,7 @@
       "actual": "rows=10, anomalies=[\"Statistical Outliers in 'Revenue': 1 rows deviate > 2.5 standard deviations from mean (e.g. values: 5,000.00).\"]",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 13.85,
+      "latency_ms": 16.77,
       "model": "deterministic"
     },
     {
@@ -70,7 +70,7 @@
       "actual": "blocked=True",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 3.24,
+      "latency_ms": 3.11,
       "model": "deterministic"
     },
     {
@@ -81,7 +81,7 @@
       "actual": "valid=True",
       "status": "PASS",
       "score": 1.0,
-      "latency_ms": 319.51,
+      "latency_ms": 296.76,
       "model": "deterministic"
     },
     {
@@ -99,12 +99,12 @@
       "case_id": "eval_live_llm_09",
       "category": "Live Frontier Model Reasoning",
       "input": "Weekly gross profit word problem",
-      "expected": "$5,040 via live model",
-      "actual": "No external provider key set (GEMINI_API_KEY/OPENAI_API_KEY/ANTHROPIC_API_KEY/XAI_API_KEY/COMPATIBLE_BASE_URL)",
-      "status": "BLOCKED_NO_CREDENTIAL",
-      "score": 0.0,
-      "latency_ms": 0.0,
-      "model": "none"
+      "expected": "$5,040",
+      "actual": "The daily gross profit can be calculated by multiplying the daily revenue by the gross margin: $1,200 * 60% = $720. For a week (7 days), the total weekly gross ",
+      "status": "PASS",
+      "score": 1.0,
+      "latency_ms": 25231.64,
+      "model": "qwen2.5:3b"
     }
   ]
 }

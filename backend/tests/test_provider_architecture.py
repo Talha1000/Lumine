@@ -86,8 +86,17 @@ def test_provider_initialization_and_configurable_models(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_missing_credentials_graceful_greeting_and_clean_unavailable(client):
+async def test_missing_credentials_graceful_greeting_and_clean_unavailable(client, monkeypatch):
     provider_diagnostics.reset()
+    for field in (
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "XAI_API_KEY",
+        "COMPATIBLE_BASE_URL",
+        "COMPATIBLE_API_KEY",
+    ):
+        monkeypatch.setattr(settings, field, "")
 
     # 1. Simple greeting without any API key configured
     greet_res = await client.post("/api/v1/conversations/chat/stream", json={"message": "Hello."})

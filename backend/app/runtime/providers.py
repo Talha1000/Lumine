@@ -265,7 +265,7 @@ class ProviderManager:
                 payload["max_tokens"] = max_tokens
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
-        if model.provider == "openai":
+        if model.provider in {"openai", "compatible"}:
             payload["stream_options"] = {"include_usage": True}
 
         if tools and model.supports_tools:
@@ -283,7 +283,8 @@ class ProviderManager:
             if model.provider == "openai":
                 payload["parallel_tool_calls"] = True
 
-        tool_buffers: Dict[int, Dict[str, str]] = {}
+        tool_buffers: Dict[str, Dict[str, Any]] = {}
+        index_to_key: Dict[int, str] = {}
         finish_reason = "stop"
 
         try:
@@ -342,18 +343,33 @@ class ProviderManager:
 
                         for tc in delta.get("tool_calls") or []:
                             idx = tc.get("index", 0)
-                            buf = tool_buffers.setdefault(
-                                idx, {"id": tc.get("id") or f"call_{idx}", "name": "", "args": ""}
-                            )
-                            if tc.get("id"):
-                                buf["id"] = tc["id"]
+                            tc_id = tc.get("id")
+                            if tc_id and idx in index_to_key and index_to_key[idx] != tc_id:
+                                buf_key = tc_id
+                            elif tc_id:
+                                buf_key = tc_id
+                            else:
+                                buf_key = index_to_key.get(idx, f"idx_{idx}")
+                            index_to_key[idx] = buf_key
+                            if buf_key not in tool_buffers:
+                                tool_buffers[buf_key] = {
+                                    "order": len(tool_buffers),
+                                    "id": tc_id or f"call_{idx}",
+                                    "name": "",
+                                    "args": "",
+                                }
+                            buf = tool_buffers[buf_key]
+                            if tc_id:
+                                buf["id"] = tc_id
                             fn = tc.get("function") or {}
                             if fn.get("name"):
-                                buf["name"] += fn["name"]
+                                incoming_name = str(fn["name"])
+                                if not (buf["name"] and buf["name"] == incoming_name):
+                                    buf["name"] += incoming_name
                             if fn.get("arguments"):
-                                buf["args"] += fn["arguments"]
+                                buf["args"] += str(fn["arguments"])
 
-            for _, buf in sorted(tool_buffers.items()):
+            for _, buf in sorted(tool_buffers.items(), key=lambda kv: kv[1]["order"]):
                 if buf["name"]:
                     yield {
                         "type": "tool_call",

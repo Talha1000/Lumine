@@ -185,7 +185,24 @@ class AIOrchestrator:
         # 3. Path A: External LLM Provider Configured -> Genuine Iterative Tool-Calling Stream
         if routing.selected_model is not None:
             system_prompt = _build_system_prompt(ctx["context_block"], routing, target_language)
-            tools = tool_registry.get_tool_specs()
+            all_tools = {t.name: t for t in tool_registry.get_tool_specs()}
+            if not routing.needs_tools and not (file_ids or ctx["file_hits"]):
+                tools = None
+            else:
+                category_tool_map = {
+                    "coding": ["run_python", "calculate_math", "search_files"],
+                    "data_analysis": ["analyze_dataset", "run_python", "calculate_math", "search_files"],
+                    "research": ["web_search", "fetch_webpage", "search_files"],
+                    "complex_reasoning": ["calculate_math", "run_python", "web_search", "search_files"],
+                    "deliverable": ["create_deliverable", "calculate_math", "search_files"],
+                }
+                chosen_names = category_tool_map.get(
+                    routing.task_category,
+                    ["web_search", "calculate_math", "run_python", "search_files"],
+                )
+                if (file_ids or ctx["file_hits"]) and "search_files" not in chosen_names:
+                    chosen_names = chosen_names + ["search_files"]
+                tools = [all_tools[n] for n in chosen_names if n in all_tools]
 
             messages_payload: List[Dict[str, Any]] = []
             for m in ctx["recent_messages"]:
@@ -201,6 +218,7 @@ class AIOrchestrator:
 
             total_in = 0
             total_out = 0
+            total_text_chars = 0
             collected_citations: List[Dict[str, Any]] = []
             final_model_used = routing.selected_model
             candidates = [routing.selected_model] + routing.fallback_models
@@ -214,6 +232,8 @@ class AIOrchestrator:
                     convo_msgs = list(messages_payload)
                     errored = False
                     executed_call_signatures = set()
+                    round_tools_override = tools
+                    empty_retried = False
                     for _round in range(8):
                         round_text = []
                         round_tools: List[Dict[str, Any]] = []
@@ -221,13 +241,14 @@ class AIOrchestrator:
                             model=candidate,
                             system_prompt=system_prompt,
                             messages=convo_msgs,
-                            tools=tools,
+                            tools=round_tools_override,
                             temperature=0.35 if routing.task_category in {"coding", "complex_reasoning"} else 0.55,
                         ):
                             etype = ev.get("type")
                             if etype == "token":
                                 txt = ev.get("text", "")
                                 round_text.append(txt)
+                                total_text_chars += len(txt)
                                 yield {"event": "token", "data": {"text": txt}}
                             elif etype == "tool_call":
                                 round_tools.append(ev)
@@ -257,9 +278,14 @@ class AIOrchestrator:
                             break
 
                         if not round_tools:
-                            provider_succeeded = True
+                            if total_text_chars == 0 and not empty_retried:
+                                empty_retried = True
+                                round_tools_override = None
+                                continue
+                            provider_succeeded = total_text_chars > 0
                             final_model_used = candidate
                             break
+                        round_tools_override = tools
 
                         # Record assistant tool call turn (preserving provider metadata like Gemini thoughtSignature)
                         convo_msgs.append(
@@ -355,7 +381,9 @@ class AIOrchestrator:
                 raise
 
             latency_ms = round((time.perf_counter() - t_start) * 1000, 1)
-            est_cost = _estimate_cost(final_model_used, total_in, total_out)
+            eff_in = total_in if total_in > 0 else ctx["estimated_tokens"]
+            eff_out = total_out if total_out > 0 else max(1, total_text_chars // 4)
+            est_cost = _estimate_cost(final_model_used, eff_in, eff_out)
 
             if provider_succeeded:
                 if db is not None:
@@ -366,8 +394,8 @@ class AIOrchestrator:
                         provider=final_model_used.provider,
                         model_id=final_model_used.id,
                         category=routing.task_category,
-                        in_tok=total_in,
-                        out_tok=total_out,
+                        in_tok=eff_in,
+                        out_tok=eff_out,
                         cost=est_cost,
                         latency_ms=latency_ms,
                         success=True,
@@ -377,8 +405,8 @@ class AIOrchestrator:
                     "data": {
                         "provider": final_model_used.provider,
                         "model_id": final_model_used.id,
-                        "input_tokens": total_in,
-                        "output_tokens": total_out,
+                        "input_tokens": eff_in,
+                        "output_tokens": eff_out,
                         "estimated_cost_usd": est_cost,
                         "latency_ms": latency_ms,
                     },

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.main import app
+from app.config import settings
 from app.database import Base, get_db
 from app.services.billing_service import seed_subscription_plans
 
@@ -30,7 +31,17 @@ async def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(autouse=True)
-async def setup_test_db():
+async def setup_test_db(monkeypatch):
+    for field in (
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "XAI_API_KEY",
+        "COMPATIBLE_BASE_URL",
+        "COMPATIBLE_API_KEY",
+    ):
+        monkeypatch.setattr(settings, field, "")
+
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     async with TestingSessionLocal() as session:
