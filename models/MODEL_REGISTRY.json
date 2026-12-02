@@ -1,0 +1,77 @@
+{
+  "registry_version": "1.0.0",
+  "updated_at": "2026-12-02",
+  "provenance_policy": "Every model artifact must accurately record ownership_tier, base_model, verified license, dataset versions, training config, and held-out evaluation scores.",
+  "models": [
+    {
+      "model_id": "qwen2.5:3b",
+      "ownership_tier": "third_party_pretrained",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "architecture": "Dense Decoder-Only Transformer (36 layers, GQA, SwiGLU, RoPE, 3.09B params)",
+      "checkpoint_location": "local_ollama://qwen2.5:3b",
+      "tokenizer": "Qwen2.5 BPE (151,936 vocab)",
+      "training_dataset_versions": [],
+      "training_config": null,
+      "evaluation_results": {
+        "lumine_evals_v1": {
+          "run_date": "2026-12-02",
+          "passed": 9,
+          "total": 9,
+          "notes": "Smoke evals + live math tool call + CPU latency measured (4.1s warm greeting, ~55-135s CPU reasoning/tools)."
+        }
+      },
+      "license": "Qwen Research License (3B variant is non-commercial/research-restricted; NOT approved for commercial derivative shipping)",
+      "model_lineage": "Third-party pretrained open-weight checkpoint -> local Ollama dev evaluation",
+      "deployment_status": "local_dev_only"
+    },
+    {
+      "model_id": "lumine-4b-sft-v1",
+      "ownership_tier": "lumine_customized",
+      "base_model": "Qwen/Qwen3-4B",
+      "architecture": "Dense Decoder-Only Transformer (GQA, RoPE, SwiGLU, 32K context)",
+      "checkpoint_location": "pending://models/checkpoints/lumine-4b-sft-v1",
+      "tokenizer": "Qwen3 BPE (151,936 vocab)",
+      "training_dataset_versions": [
+        "lumine-sft-core-v1 (planned)"
+      ],
+      "training_config": "training/configs/sft_qlora_4b.yaml",
+      "evaluation_results": null,
+      "license": "Apache-2.0 (inherited permissive base; Lumine adapter/checkpoint owned by Lumine)",
+      "model_lineage": "Qwen/Qwen3-4B (Apache-2.0) -> Stage F QLoRA SFT -> held-out eval gate",
+      "deployment_status": "planned_blocked_on_gpu_budget"
+    },
+    {
+      "model_id": "lumine-7b-dpo-v1",
+      "ownership_tier": "lumine_customized",
+      "base_model": "Qwen/Qwen2.5-7B-Instruct",
+      "architecture": "Dense Decoder-Only Transformer (GQA, RoPE, SwiGLU, 128K context)",
+      "checkpoint_location": "pending://models/checkpoints/lumine-7b-dpo-v1",
+      "tokenizer": "Qwen2.5 BPE (151,936 vocab)",
+      "training_dataset_versions": [
+        "lumine-sft-core-v1 (planned)",
+        "lumine-pref-dpo-v1 (planned)"
+      ],
+      "training_config": "training/configs/dpo_qlora_7b.yaml",
+      "evaluation_results": null,
+      "license": "Apache-2.0",
+      "model_lineage": "Qwen/Qwen2.5-7B-Instruct (Apache-2.0) -> SFT -> DPO preference tuning",
+      "deployment_status": "planned_blocked_on_gpu_budget"
+    },
+    {
+      "model_id": "lumine-nano-scratch-v1",
+      "ownership_tier": "lumine_trained_from_scratch",
+      "base_model": null,
+      "architecture": "Lumine Experimental Decoder-Only Transformer (RoPE, GQA, Pre-RMSNorm, SwiGLU, ~25M-150M params)",
+      "checkpoint_location": "pending://models/checkpoints/lumine-nano-scratch-v1",
+      "tokenizer": "Lumine BPE (to be trained in Stage J)",
+      "training_dataset_versions": [
+        "lumine-pretrain-edu-v1 (planned)"
+      ],
+      "training_config": "training/configs/pretrain_nano.yaml",
+      "evaluation_results": null,
+      "license": "Lumine Original Research Artifact",
+      "model_lineage": "Random initialization -> Stage J small-scale pipeline verification",
+      "deployment_status": "experimental_architecture_only"
+    }
+  ]
+}

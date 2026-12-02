@@ -28,6 +28,22 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Model weights, checkpoints, raw/processed datasets & experiment runs (never commit large binaries)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.onnx
+*.parquet
+*.arrow
+*.tar.gz
+models/checkpoints/
+datasets/raw/
+datasets/processed/
+experiments/runs/
+wandb/
+
 # IDEs
 .vscode/
 .idea/
