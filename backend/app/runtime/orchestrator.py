@@ -67,25 +67,35 @@ def _estimate_cost(model: Optional[ModelCapability], input_tokens: int, output_t
 
 
 def _build_system_prompt(context_block: str, routing: RoutingDecision, target_language: str = "en") -> str:
-    lang_note = f"Respond in language code '{target_language}' unless the user specifies otherwise."
-    tone = (
-        "You are Lumine, a highly capable general-purpose AI assistant and professional work partner. "
-        "Adapt naturally to whatever the user is asking—everyday conversation, programming, debugging, math, "
-        "science, research, writing, data analysis, or business strategy.\n"
-        "- Be direct, clear, perceptive, and grounded in verified evidence.\n"
-        "- If a request is simple, answer directly without forced corporate framing.\n"
-        "- For math or data analysis, prefer using `calculate_math` or `run_python` rather than mental arithmetic.\n"
-        "- For current events or factual claims you are uncertain about, use `web_search` and cite only URLs returned by the tool.\n"
-        "- When the user asks for an editable document, presentation deck, financial spreadsheet, or diagram, call `create_deliverable`.\n"
-        "- Distinguish clearly between retrieved facts, calculations you ran, uploaded file contents, and reasoning.\n"
-        "- Never expose private chain-of-thought or fabricate sources, numbers, or tool outcomes.\n"
-        f"{lang_note}"
-    )
+    sections = [
+        "<identity>\n"
+        "You are Lumine, a frontier general-purpose AI assistant and analytical work partner across software engineering, "
+        "mathematics, research, document analysis, data science, strategy, and executive communication.\n"
+        "</identity>",
+        "<response_standards>\n"
+        "- Lead with the clearest, most direct answer instead of filler, throat-clearing, or forced corporate phrasing.\n"
+        "- Match response depth to the question: brief and natural for everyday questions; rigorous, well-structured, and comprehensive for technical, analytical, or multi-part requests.\n"
+        "- Use clean headings, numbered reasoning steps, code blocks, or comparison tables only when they make complex information easier to scan.\n"
+        f"- Respond in language code '{target_language}' unless the user explicitly asks for another language.\n"
+        "</response_standards>",
+        "<tool_execution_policy>\n"
+        "- Verify calculations and quantitative claims using `calculate_math` or `run_python` rather than mental arithmetic.\n"
+        "- For volatile facts, current events, documentation, or external claims, use `web_search` and `fetch_webpage`, citing only URLs returned by tools.\n"
+        "- When analyzing user-uploaded files or datasets, ground answers strictly in retrieved excerpts via `search_files` or `analyze_dataset`.\n"
+        "- If a tool returns an error or traceback, diagnose the issue, fix your code or arguments, and retry cleanly before giving up.\n"
+        "- When requested to build an editable report, deck, financial workbook, or diagram artifact, invoke `create_deliverable`.\n"
+        "</tool_execution_policy>",
+        "<honesty_and_grounding>\n"
+        "- Clearly separate retrieved evidence, executed tool output, and reasoned inference.\n"
+        "- Never fabricate citations, tool executions, metrics, file contents, or API results.\n"
+        "- If something cannot be verified or a tool fails after recovery attempts, state the exact limitation plainly.\n"
+        "</honesty_and_grounding>",
+    ]
     if routing.downgrade_notice:
-        tone += f"\n\nRouting notice: {routing.downgrade_notice}"
+        sections.append(f"<routing_notice>\n{routing.downgrade_notice}\n</routing_notice>")
     if context_block:
-        tone += f"\n\n{context_block}"
-    return tone
+        sections.append(f"<context>\n{context_block}\n</context>")
+    return "\n\n".join(sections)
 
 
 class AIOrchestrator:
@@ -203,7 +213,8 @@ class AIOrchestrator:
                 for idx, candidate in enumerate(candidates):
                     convo_msgs = list(messages_payload)
                     errored = False
-                    for _round in range(6):
+                    executed_call_signatures = set()
+                    for _round in range(8):
                         round_text = []
                         round_tools: List[Dict[str, Any]] = []
                         async for ev in provider_manager.stream_chat(
@@ -250,19 +261,41 @@ class AIOrchestrator:
                             final_model_used = candidate
                             break
 
-                        # Record assistant tool call turn and execute tools cleanly
+                        # Record assistant tool call turn (preserving provider metadata like Gemini thoughtSignature)
                         convo_msgs.append(
                             {
                                 "role": "assistant",
                                 "content": "".join(round_text),
                                 "tool_calls": [
-                                    {"id": tc["id"], "name": tc["name"], "arguments": tc["arguments"]}
+                                    {
+                                        "id": tc["id"],
+                                        "name": tc["name"],
+                                        "arguments": tc["arguments"],
+                                        **({"thought_signature": tc["thought_signature"]} if tc.get("thought_signature") else {}),
+                                    }
                                     for tc in round_tools
                                 ],
                             }
                         )
 
                         for tc in round_tools:
+                            call_sig = (tc["name"], str(sorted((tc.get("arguments") or {}).items())))
+                            if call_sig in executed_call_signatures:
+                                convo_msgs.append(
+                                    {
+                                        "role": "tool",
+                                        "tool_call_id": tc["id"],
+                                        "tool_name": tc["name"],
+                                        "is_error": True,
+                                        "content": (
+                                            "Duplicate tool call skipped: identical arguments were already executed "
+                                            "in this turn. Use the existing tool output or change parameters."
+                                        ),
+                                    }
+                                )
+                                continue
+                            executed_call_signatures.add(call_sig)
+
                             yield {
                                 "event": "tool_call",
                                 "data": {"tool": tc["name"], "status": "executing", "input": tc["arguments"]},
@@ -296,12 +329,21 @@ class AIOrchestrator:
                             if t_res.success and tc["name"] == "create_deliverable" and isinstance(t_res.output, dict):
                                 yield {"event": "artifact", "data": t_res.output}
 
+                            if t_res.success:
+                                tool_content = str(t_res.output)[:6000]
+                            else:
+                                tool_content = (
+                                    f"TOOL_ERROR ({tc['name']}): {t_res.error}. "
+                                    "You may fix the code or arguments and retry, or explain the issue clearly."
+                                )[:6000]
+
                             convo_msgs.append(
                                 {
                                     "role": "tool",
                                     "tool_call_id": tc["id"],
                                     "tool_name": tc["name"],
-                                    "content": str(t_res.output if t_res.success else t_res.error)[:6000],
+                                    "is_error": not t_res.success,
+                                    "content": tool_content,
                                 }
                             )
 

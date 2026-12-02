@@ -249,15 +249,20 @@ class ProviderManager:
         base_url, api_key = self._endpoint_for_openai_family(model.provider)
         url = f"{base_url}/chat/completions"
 
+        is_reasoning_openai = model.provider == "openai" and model.id.startswith(("o1", "o3", "o4"))
+
         payload: Dict[str, Any] = {
             "model": model.id,
             "messages": self._convert_messages_openai(system_prompt, messages),
             "stream": True,
         }
-        if not model.id.startswith("o3"):
+        if not is_reasoning_openai:
             payload["temperature"] = temperature
         if max_tokens:
-            payload["max_tokens"] = max_tokens
+            if is_reasoning_openai:
+                payload["max_completion_tokens"] = max_tokens
+            else:
+                payload["max_tokens"] = max_tokens
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         if model.provider == "openai":
@@ -275,6 +280,8 @@ class ProviderManager:
                 }
                 for t in tools
             ]
+            if model.provider == "openai":
+                payload["parallel_tool_calls"] = True
 
         tool_buffers: Dict[int, Dict[str, str]] = {}
         finish_reason = "stop"
@@ -390,21 +397,28 @@ class ProviderManager:
         }
 
         ant_msgs: List[Dict[str, Any]] = []
+
+        def _append_user_blocks(blocks: List[Dict[str, Any]]) -> None:
+            if ant_msgs and ant_msgs[-1]["role"] == "user":
+                existing = ant_msgs[-1]["content"]
+                if isinstance(existing, str):
+                    ant_msgs[-1]["content"] = [{"type": "text", "text": existing}] + blocks
+                else:
+                    ant_msgs[-1]["content"].extend(blocks)
+            else:
+                ant_msgs.append({"role": "user", "content": blocks})
+
         for msg in messages:
             role = msg.get("role", "user")
             if role == "tool":
-                ant_msgs.append(
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "tool_result",
-                                "tool_use_id": msg.get("tool_call_id", "call_0"),
-                                "content": str(msg.get("content", "")),
-                            }
-                        ],
-                    }
-                )
+                tool_block: Dict[str, Any] = {
+                    "type": "tool_result",
+                    "tool_use_id": msg.get("tool_call_id", "call_0"),
+                    "content": str(msg.get("content", "")),
+                }
+                if msg.get("is_error"):
+                    tool_block["is_error"] = True
+                _append_user_blocks([tool_block])
             elif role == "assistant" and msg.get("tool_calls"):
                 blocks: List[Dict[str, Any]] = []
                 if msg.get("content"):
@@ -433,11 +447,11 @@ class ProviderManager:
                                     "source": {"type": "base64", "media_type": mime, "data": b64},
                                 }
                             )
-                    ant_msgs.append({"role": "user", "content": blocks})
+                    _append_user_blocks(blocks)
+                elif role == "assistant":
+                    ant_msgs.append({"role": "assistant", "content": str(msg.get("content", ""))})
                 else:
-                    ant_msgs.append(
-                        {"role": "assistant" if role == "assistant" else "user", "content": str(msg.get("content", ""))}
-                    )
+                    _append_user_blocks([{"type": "text", "text": str(msg.get("content", ""))}])
 
         payload: Dict[str, Any] = {
             "model": model.id,
@@ -559,19 +573,16 @@ class ProviderManager:
         for msg in messages:
             role = msg.get("role", "user")
             if role == "tool":
-                contents.append(
-                    {
-                        "role": "user",
-                        "parts": [
-                            {
-                                "functionResponse": {
-                                    "name": msg.get("tool_name", "tool"),
-                                    "response": {"content": msg.get("content", "")},
-                                }
-                            }
-                        ],
+                fn_part = {
+                    "functionResponse": {
+                        "name": msg.get("tool_name", "tool"),
+                        "response": {"content": msg.get("content", "")},
                     }
-                )
+                }
+                if contents and contents[-1]["role"] == "user":
+                    contents[-1]["parts"].append(fn_part)
+                else:
+                    contents.append({"role": "user", "parts": [fn_part]})
                 continue
 
             if role == "assistant" and msg.get("tool_calls"):
@@ -579,14 +590,15 @@ class ProviderManager:
                 if msg.get("content"):
                     parts.append({"text": msg["content"]})
                 for tc in msg["tool_calls"]:
-                    parts.append(
-                        {
-                            "functionCall": {
-                                "name": tc["name"],
-                                "args": tc.get("arguments", {}),
-                            }
+                    fc_part: Dict[str, Any] = {
+                        "functionCall": {
+                            "name": tc["name"],
+                            "args": tc.get("arguments", {}),
                         }
-                    )
+                    }
+                    if tc.get("thought_signature"):
+                        fc_part["thoughtSignature"] = tc["thought_signature"]
+                    parts.append(fc_part)
                 contents.append({"role": "model", "parts": parts})
                 continue
 
@@ -679,16 +691,21 @@ class ProviderManager:
                             continue
                         parts = (candidates[0].get("content") or {}).get("parts") or []
                         for idx, part in enumerate(parts):
+                            if part.get("thought"):
+                                continue
                             if part.get("text"):
                                 yield {"type": "token", "text": part["text"]}
                             if part.get("functionCall"):
                                 fc = part["functionCall"]
-                                yield {
+                                tc_event: Dict[str, Any] = {
                                     "type": "tool_call",
                                     "id": f"gemini_call_{idx}",
                                     "name": fc.get("name", ""),
                                     "arguments": fc.get("args") or {},
                                 }
+                                if part.get("thoughtSignature"):
+                                    tc_event["thought_signature"] = part["thoughtSignature"]
+                                yield tc_event
 
             latency_ms = round((time.perf_counter() - t0) * 1000, 1)
             provider_diagnostics.record_success("google", model.id, latency_ms)

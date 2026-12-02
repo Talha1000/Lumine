@@ -411,3 +411,123 @@ async def test_genuine_execution_multi_turn_followups_and_all_prompt_scenarios(c
         assert diag["providers"]["openai"]["last_success"]["latency_ms"] is not None
     finally:
         provider_manager.set_transport(None)
+
+
+@pytest.mark.asyncio
+async def test_anthropic_multi_tool_coalescing_and_error_flag():
+    captured: List[Dict[str, Any]] = []
+
+    def ant_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured.append(body)
+        return httpx.Response(200, content=_anthropic_sse_response(["Merged results cleanly."]))
+
+    provider_manager.set_transport(httpx.MockTransport(ant_handler))
+    tok = set_effective_credentials(EffectiveCredentials(anthropic_api_key="sk-ant-test-key-123"))
+    try:
+        claude_model = model_registry.get_model("claude-3-7-sonnet-latest")
+        assert claude_model is not None
+        msgs = [
+            {"role": "user", "content": "Run two calculations"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "toolu_1", "name": "calculate_math", "arguments": {"expression": "2+2"}},
+                    {"id": "toolu_2", "name": "calculate_math", "arguments": {"expression": "bad"}},
+                ],
+            },
+            {"role": "tool", "tool_call_id": "toolu_1", "tool_name": "calculate_math", "content": "4", "is_error": False},
+            {"role": "tool", "tool_call_id": "toolu_2", "tool_name": "calculate_math", "content": "Syntax error", "is_error": True},
+        ]
+        res = await provider_manager.complete_chat(claude_model, "You are helpful.", msgs)
+        assert res.text == "Merged results cleanly."
+        sent_msgs = captured[0]["messages"]
+        assert [m["role"] for m in sent_msgs] == ["user", "assistant", "user"]
+        assert len(sent_msgs[2]["content"]) == 2
+        assert sent_msgs[2]["content"][0]["type"] == "tool_result"
+        assert sent_msgs[2]["content"][1]["is_error"] is True
+    finally:
+        provider_manager.set_transport(None)
+        reset_effective_credentials(tok)
+
+
+@pytest.mark.asyncio
+async def test_gemini_thought_signature_coalescing_and_thought_filtering():
+    captured: List[Dict[str, Any]] = []
+
+    def gem_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured.append(body)
+        if len(captured) == 1:
+            sse = (
+                f"data: {json.dumps({'candidates': [{'content': {'parts': [{'text': 'internal thinking', 'thought': True}, {'functionCall': {'name': 'calculate_math', 'args': {'expression': '12*12'}}, 'thoughtSignature': 'sig_abc_123'}]}}]})}\n\n"
+            ).encode("utf-8")
+            return httpx.Response(200, content=sse)
+        return httpx.Response(200, content=_gemini_sse_response(["12 * 12 equals 144."]))
+
+    provider_manager.set_transport(httpx.MockTransport(gem_handler))
+    tok = set_effective_credentials(EffectiveCredentials(gemini_api_key="AIzaTestKeyForProtocolCheck"))
+    try:
+        events: List[Dict[str, Any]] = []
+        async for ev in orchestrator.stream_turn(
+            user_message="Calculate 12 * 12",
+            model_mode="manual",
+            requested_model="gemini-2.5-flash",
+        ):
+            events.append(ev)
+
+        full_text = "".join(e["data"]["text"] for e in events if e["event"] == "token")
+        assert "internal thinking" not in full_text
+        assert "144" in full_text
+        second_contents = captured[1]["contents"]
+        model_turn = [c for c in second_contents if c["role"] == "model"][-1]
+        assert model_turn["parts"][0].get("thoughtSignature") == "sig_abc_123"
+    finally:
+        provider_manager.set_transport(None)
+        reset_effective_credentials(tok)
+
+
+@pytest.mark.asyncio
+async def test_openai_reasoning_model_params_and_agent_self_correction():
+    captured: List[Dict[str, Any]] = []
+
+    def reasoning_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured.append(body)
+        if len(captured) == 1:
+            return httpx.Response(
+                200,
+                content=_openai_tool_call_sse("call_buggy_py", "run_python", {"code": "print(1/0)"}),
+            )
+        if len(captured) == 2:
+            # Verify TOOL_ERROR feedback triggered self-correction
+            assert "TOOL_ERROR" in str(body["messages"][-1]["content"])
+            return httpx.Response(
+                200,
+                content=_openai_tool_call_sse("call_fixed_py", "run_python", {"code": "print(10/2)"}),
+            )
+        return httpx.Response(
+            200,
+            content=_openai_sse_response(["Fixed division script executed cleanly and output 5.0."]),
+        )
+
+    provider_manager.set_transport(httpx.MockTransport(reasoning_handler))
+    tok = set_effective_credentials(EffectiveCredentials(openai_api_key="sk-test-o3-mini-12345"))
+    try:
+        events: List[Dict[str, Any]] = []
+        async for ev in orchestrator.stream_turn(
+            user_message="Write and run a Python division test",
+            model_mode="manual",
+            requested_model="o3-mini",
+            user_plan="pro",
+        ):
+            events.append(ev)
+
+        assert "temperature" not in captured[0]
+        assert "max_tokens" not in captured[0]
+        full_text = "".join(e["data"]["text"] for e in events if e["event"] == "token")
+        assert "5.0" in full_text
+    finally:
+        provider_manager.set_transport(None)
+        reset_effective_credentials(tok)
